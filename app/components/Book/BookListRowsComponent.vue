@@ -57,7 +57,25 @@
       
       <div class="col-span-2 flex md:block items-center justify-between">
         <span class="md:hidden text-xs text-slate-400 font-medium mr-2">{{ $t("book.status") }}:</span>
-        <span :class="getStatusClass(book)" class="px-2 py-1 rounded text-[10px] font-bold border uppercase tracking-tight">
+        <span :class="getStatusClass(book)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold border uppercase tracking-tight">
+          <svg
+            v-if="isStatusInProgress(book)"
+            class="w-3 h-3 shrink-0 animate-spin"
+            fill="none"
+            viewBox="0 0 24 24"
+            aria-hidden="true">
+            <circle
+              class="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              stroke-width="4" />
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+          </svg>
           {{ getStatusLabel(book) }}
         </span>
       </div>
@@ -289,12 +307,24 @@ const getLatestActionStatus = (book: BookDetailResponse): string | null => {
   return sortedActions[0]?.status || null;
 };
 
-const getStatusLabel = (book: BookDetailResponse): string => {
+// A running or failed re-parse must be visible even if the book already has exports
+const isShownAsCompleted = (book: BookDetailResponse): boolean => {
   const latestStatus = getLatestActionStatus(book);
-  // A running or failed re-parse must be visible even if the book already has exports
   const isParsingUnfinished = !!latestStatus && latestStatus !== "completed"
     && getLatestParsingAction(book)?.status === latestStatus;
-  if (book.complete_books?.length > 0 && !isParsingUnfinished) return $t("status_list.completed");
+  return book.complete_books?.length > 0 && !isParsingUnfinished;
+};
+
+const isStatusInProgress = (book: BookDetailResponse): boolean => {
+  const latestStatus = getLatestActionStatus(book);
+  return (latestStatus === "pending" || latestStatus === "processing")
+    && !isShownAsCompleted(book);
+};
+
+const getStatusLabel = (book: BookDetailResponse): string => {
+  if (isShownAsCompleted(book)) return $t("status_list.completed");
+
+  const latestStatus = getLatestActionStatus(book);
 
   const statuses: Record<string, string> = {
     new: $t("status_list.new"),
