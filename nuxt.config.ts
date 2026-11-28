@@ -7,6 +7,8 @@ export default defineNuxtConfig({
       appUrl: import.meta.env.NUXT_PUBLIC_APP_URL,
       apiBase: import.meta.env.NUXT_PUBLIC_API_BASE,
       appHost: import.meta.env.NUXT_PUBLIC_APP_HOST,
+      // Static marketing site that hosts the Terms and Privacy pages
+      siteUrl: import.meta.env.NUXT_PUBLIC_SITE_URL || 'https://bookstery.com',
       defaultApiVersion: import.meta.env.NUXT_PUBLIC_DEFAULT_API_VERSION,
       uploadBookFormats: ["txt", "epub", "fb2"],
 

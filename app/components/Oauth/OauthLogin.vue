@@ -118,14 +118,18 @@
         <p class="mt-6 text-center text-[12px] text-comic-ink/80">
           {{ $t("footer.agree_terms") }}<br >
           <a
-            href="#"
+            :href="legalUrl('terms')"
+            target="_blank"
+            rel="noopener"
             class="text-[#ff6b6b] hover:underline decoration-2 underline-offset-2"
           >
             {{ $t("footer.terms_of_use") }}
           </a>
           {{ $t("footer.and") }}
           <a
-            href="#"
+            :href="legalUrl('privacy')"
+            target="_blank"
+            rel="noopener"
             class="text-[#4ecdc4] hover:underline decoration-2 underline-offset-2"
           >
             {{ $t("footer.privacy_policy") }}
@@ -138,6 +142,14 @@
 
 <script lang="ts" setup>
 const { loginFromProvider } = useOauthService();
+const { locale } = useI18n();
+const { siteUrl } = useRuntimeConfig().public;
+
+// The static site serves Ukrainian pages under /uk/, while the app locale is "ua"
+const legalUrl = (page: "terms" | "privacy"): string => {
+  const prefix = locale.value === "ua" ? "/uk" : "";
+  return `${siteUrl}${prefix}/${page}/`;
+};
 
 const loginWith = async (provider: string): Promise<void> => {
   await loginFromProvider(provider);
