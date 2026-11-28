@@ -30,13 +30,39 @@
             <option value="" disabled>
               {{ $t('template.label') }}
             </option>
-            <option 
-              v-for="template in templateStore.templates" 
-              :key="template.value" 
-              :value="template.value"
+            <optgroup
+              v-if="templateStore.customTemplates.length"
+              :label="$t('template_builder.saved.title')"
             >
-              {{ template.label }}
-            </option>
+              <option
+                v-for="template in templateStore.customTemplates"
+                :key="template.value"
+                :value="template.value"
+              >
+                {{ template.label }}
+              </option>
+            </optgroup>
+            <optgroup
+              v-if="templateStore.customTemplates.length"
+              :label="$t('template.standard')"
+            >
+              <option
+                v-for="template in templateStore.standardTemplates"
+                :key="template.value"
+                :value="template.value"
+              >
+                {{ template.label }}
+              </option>
+            </optgroup>
+            <template v-else>
+              <option
+                v-for="template in templateStore.standardTemplates"
+                :key="template.value"
+                :value="template.value"
+              >
+                {{ template.label }}
+              </option>
+            </template>
           </select>
           
           <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-black">
@@ -97,6 +123,27 @@
       </div>
 
       <div class="flex items-center space-x-2">
+        <button
+          v-if="activeTab === 'templates'"
+          type="button"
+          class="inline-flex items-center sm:space-x-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors bg-white dark:bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm"
+          :title="$t('template_builder.open')"
+          @click="isBuilderOpen = true"
+        >
+          <svg
+            class="w-3.5 h-3.5 hidden sm:block"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+          </svg>
+          <span>{{ $t('template_builder.open') }}</span>
+        </button>
+
         <button 
           v-if="bookModel?.lines?.length && activeTab === 'json'"
           class="inline-flex items-center space-x-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors bg-white dark:bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm"
@@ -176,6 +223,11 @@
     :book-id="id"
     @success="successDownload"
   />
+  <template-builder-modal-component
+    v-model="isBuilderOpen"
+    @saved="handleTemplateSaved"
+    @deleted="handleTemplateDeleted"
+  />
   <modal-notification-component
     v-model="isNotificationOpen"
     :title="$t('download_modal.success.title')"
@@ -185,6 +237,7 @@
 </template>
 
 <script setup lang="ts">
+import type { CustomTemplateResponse } from '@/types/templateBuilder'
 
 type PreviewTab = 'json' | 'templates'
 
@@ -204,6 +257,7 @@ const isInitializing = ref(true)
 
 const isDownloadModalOpen = ref(false)
 const isNotificationOpen = ref(false)
+const isBuilderOpen = ref(false)
 
 const tabs = computed<{ value: PreviewTab; label: string }[]>(() => [
   { value: 'templates', label: t('template.tab') },
@@ -230,7 +284,7 @@ const processedTemplateCode = computed(() => {
 onMounted(async () => {
   await templateStore.fetchTemplates()
 
-  const [firstTemplate] = templateStore.templates
+  const [firstTemplate] = templateStore.standardTemplates
   if (firstTemplate && !selectedTemplate.value) {
     selectedTemplate.value = firstTemplate.value
     await handleTemplateChange()
@@ -254,6 +308,24 @@ const copyToClipboard = async (): Promise<void> => {
 const handleTemplateChange = async (): Promise<void> => {
   if (selectedTemplate.value) {
     await templateStore.fetchTemplateByValue(selectedTemplate.value)
+  }
+}
+
+// A template made in the constructor is chosen at once, so the user sees it on the book
+const handleTemplateSaved = async (template: CustomTemplateResponse): Promise<void> => {
+  if (!template?.value) return
+  selectedTemplate.value = template.value
+  await handleTemplateChange()
+}
+
+// The deleted template cannot stay selected: fall back to the first standard one
+const handleTemplateDeleted = async (value: string): Promise<void> => {
+  if (selectedTemplate.value !== value) return
+  selectedTemplate.value = templateStore.standardTemplates[0]?.value ?? ''
+  if (selectedTemplate.value) {
+    await handleTemplateChange()
+  } else {
+    templateStore.clearCurrentTemplate()
   }
 }
 

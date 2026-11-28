@@ -5,7 +5,7 @@
       :srcdoc="processedTemplateCode" 
       class="w-full h-full min-h-[550px] border-0"
       title="Template Preview"
-      sandbox="allow-scripts allow-same-origin"
+      sandbox="allow-scripts"
       @load="isFrameLoaded = true"
     />
 

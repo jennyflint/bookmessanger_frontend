@@ -188,7 +188,8 @@
         "label": "Choose any template",
         "loading": "Loading template...",
         "generating_preview": "Generating preview...",
-        "select_to_preview": "Choose a template for the book"
+        "select_to_preview": "Choose a template for the book",
+        "standard": "Standard"
     },
     "navigation": {
         "back": "Back"
@@ -412,5 +413,273 @@
         "light": "Light",
         "dark": "Dark",
         "system": "System"
+    },
+    "template_builder": {
+        "open": "Builder",
+        "title": "Template builder",
+        "preset": "Start from:",
+        "presets": {
+            "light": "Light",
+            "dark": "Dark",
+            "warm": "Warm",
+            "cartoon": "Cartoon"
+        },
+        "panes": {
+            "settings": "Settings",
+            "preview": "Preview"
+        },
+        "devices": {
+            "desktop": "Desktop",
+            "mobile": "Phone"
+        },
+        "name": "Template name",
+        "name_placeholder": "For example, My autumn",
+        "sections": {
+            "background": "Page background",
+            "page": "Page",
+            "bubble": "Messages",
+            "names": "Character names",
+            "system": "Narration",
+            "meta": "Author remarks",
+            "avatar": "Avatars",
+            "reactions": "Reactions"
+        },
+        "fields": {
+            "background_color": "Background colour",
+            "background": "Background",
+            "text": "Text",
+            "border": "Border",
+            "font": "Font",
+            "font_weight": "Font weight",
+            "pattern": "Background pattern",
+            "pattern_color": "Pattern colour",
+            "chat_width": "Chat width",
+            "message_gap": "Space between messages",
+            "font_size": "Font size",
+            "line_height": "Line height",
+            "radius": "Corner radius",
+            "tail_radius": "Tail corner radius",
+            "shadow": "Shadow",
+            "left_bubble": "Left messages",
+            "right_bubble": "Right messages",
+            "uppercase": "Uppercase",
+            "name_colors": "Name colours",
+            "italic": "Italic",
+            "meta_left": "Remark colour (left)",
+            "meta_right": "Remark colour (right)",
+            "dashed": "Dashed divider",
+            "size": "Size",
+            "rounded": "Round",
+            "fallback_emojis": "Emoji instead of an avatar",
+            "reactions_enabled": "Show reactions",
+            "reaction_chance": "Share of messages with reactions",
+            "reaction_emojis": "Reaction emoji"
+        },
+        "patterns": {
+            "none": "None",
+            "dots": "Dots",
+            "grid": "Grid",
+            "lines": "Lines"
+        },
+        "hints": {
+            "background_color": "Also the base under the gradient or picture and the background behind character names",
+            "emoji": "Separated by spaces",
+            "name_colors": "Characters take the colours in turn"
+        },
+        "add_color": "Add colour",
+        "reset": "Reset",
+        "save": "Save template",
+        "sources": {
+            "demo": "Demo dialogue",
+            "book": "My book"
+        },
+        "preview_demo": "Demo: a rock opera about a junkyard rocket",
+        "background_modes": {
+            "color": "Colour",
+            "gradient": "Gradient",
+            "image": "Picture"
+        },
+        "gradient": {
+            "swatches": "Ready gradients",
+            "type": "Type",
+            "types": {
+                "linear": "Linear",
+                "radial": "Radial"
+            },
+            "angle": "Direction",
+            "from": "Start colour",
+            "use_via": "Middle colour",
+            "via": "Middle colour",
+            "to": "End colour"
+        },
+        "limits": {
+            "counter": "{used} of {max} saved",
+            "reached": "Template limit reached. Delete an old template to save a new one"
+        },
+        "saved": {
+            "title": "My templates",
+            "edit": "Open",
+            "editing_badge": "open",
+            "editing": "Editing “{name}”",
+            "new": "New template",
+            "save_changes": "Save changes",
+            "save_as_new": "Save as new",
+            "delete_title": "Delete the template?",
+            "delete_message": "“{name}” will be deleted. Books already downloaded with it stay as they are.",
+            "deleted": "Template deleted",
+            "errors": {
+                "load": "Could not open the template",
+                "delete": "Could not delete the template"
+            }
+        },
+        "image": {
+            "label": "Your own background picture",
+            "upload": "Upload",
+            "replace": "Replace",
+            "hint": "PNG, JPEG or WebP up to 10 MB. The picture is compressed and embedded in the template",
+            "size": "Placement",
+            "sizes": {
+                "cover": "Fill",
+                "contain": "Fit",
+                "tile": "Tile"
+            },
+            "overlay": "Background colour overlay",
+            "errors": {
+                "invalid_type": "Only PNG, JPEG and WebP are supported",
+                "too_large": "The picture is too large, choose a smaller one",
+                "unreadable": "Could not read the picture"
+            }
+        },
+        "preview_full": "Preview on the text of your book",
+        "preview_limited": "Preview: first {count} of {total} book lines",
+        "success": "Template saved",
+        "errors": {
+            "name_required": "Enter a template name (at least 2 characters)",
+            "save": "Could not save the template"
+        },
+        "demo": {
+            "title": "The Junkyard Rocket: a Rock Opera in Seven Parts",
+            "names": {
+                "kraiolla": "Kraiolla",
+                "spatifablax": "Spatifablax",
+                "jenny": "Jenny"
+            },
+            "lines": [
+                {
+                    "text": "I. OVERTURE. The year 2112 of the Great Tidying. Planet Syrinx-B, where every song is approved by the Central Computer and every toaster is exactly the same."
+                },
+                {
+                    "speaker": "kraiolla",
+                    "text": "Friends! I found a junkyard behind the temple. There is something big, rusty and beautiful in there!",
+                    "remark": "Kraiolla whispered, glancing at the security cameras"
+                },
+                {
+                    "speaker": "spatifablax",
+                    "text": "If it’s another old washing machine, I’m not singing on top of it again."
+                },
+                {
+                    "speaker": "jenny",
+                    "text": "What if it’s an engine? A real engine? With fire and rumbling?"
+                },
+                {
+                    "text": "II. DISCOVERY. Under a mountain of broken scooters the friends dig out a boiler shell, three desk fans and a sign that says “DO NOT TOUCH. PROPERTY OF THE TEMPLE”."
+                },
+                {
+                    "speaker": "spatifablax",
+                    "text": "I can see it! The boiler is the cockpit. The fans are the turbines. And we glue the sign on as a heat shield!",
+                    "remark": "Spatifablax raised a rusty pipe over his head like an electric guitar"
+                },
+                {
+                    "speaker": "kraiolla",
+                    "text": "Finally, someone on this planet who doesn’t think by the manual."
+                },
+                {
+                    "speaker": "kraiolla",
+                    "text": "I need duct tape, twenty kilos of nails and something that burns hotter than my nerves."
+                },
+                {
+                    "speaker": "jenny",
+                    "text": "I’ve got Grandma’s pickled chili peppers. They explode even in the cellar."
+                },
+                {
+                    "text": "III. THE PITCH. The friends carry their blueprints to the Temple. The Priests in silver robes look at them as if they had brought a live goose to a board meeting."
+                },
+                {
+                    "speaker": "spatifablax",
+                    "text": "O honourable Priests! We present something new: a rocket made of everything you threw away. Zero cost, one hundred percent freedom!"
+                },
+                {
+                    "speaker": "jenny",
+                    "text": "They’re silent. Is that good or bad?"
+                },
+                {
+                    "speaker": "kraiolla",
+                    "text": "They just stamped “NOT EXPEDIENT” on my forehead. I’d call that bad.",
+                    "remark": "Kraiolla sighed, wiping the ink off with her sleeve"
+                },
+                {
+                    "text": "IV. THE ORACLE. That night Jenny dreams of an old library where the shelves hold rocket manuals instead of books, and cats in helmets sit between them."
+                },
+                {
+                    "speaker": "jenny",
+                    "text": "I had a dream! It said: “Duct tape is the foundation of every civilisation”. And also that the turbines go nozzles down. That’s probably important."
+                },
+                {
+                    "speaker": "spatifablax",
+                    "text": "Brilliant. We had them pointing up."
+                },
+                {
+                    "speaker": "kraiolla",
+                    "text": "So that’s why yesterday’s prototype flew into the basement."
+                },
+                {
+                    "text": "V. SOLO ON A MONKEY WRENCH. For seven days and seven nights the junkyard clangs, hisses and smells of burnt chili. For the first time in a hundred years the neighbours hear something other than the approved anthem."
+                },
+                {
+                    "speaker": "kraiolla",
+                    "text": "Engineer’s report: the hull is held together by duct tape, faith and two pieces of string. Fuel is Grandma’s peppers, distilled in Spatifablax’s home still, which officially we know nothing about. Navigation is a compass from a box of chocolates; it points north if you shake it hard enough. The parachute is the kitchen curtain. The toilet... we will discuss the toilet in flight. In short: everything is ready, nothing is tested, and I love it.",
+                    "remark": "Kraiolla reported, standing on a crate of nails"
+                },
+                {
+                    "speaker": "spatifablax",
+                    "text": "Sounds like a plan."
+                },
+                {
+                    "speaker": "jenny",
+                    "text": "Sounds like a twenty-minute song!"
+                },
+                {
+                    "text": "VI. COUNTDOWN. Temple drones appear over the junkyard. The sirens wail in E minor, and even that sounds like a call to adventure."
+                },
+                {
+                    "speaker": "spatifablax",
+                    "text": "Ten! Nine! Eight! Does anyone remember what comes after eight?"
+                },
+                {
+                    "speaker": "jenny",
+                    "text": "Seven, but skip straight to zero, they’re getting close!"
+                },
+                {
+                    "speaker": "kraiolla",
+                    "text": "Hold on to anything that isn’t me!",
+                    "remark": "Kraiolla shouted and yanked the handle of an old toilet"
+                },
+                {
+                    "text": "VII. FINALE. The rocket of a boiler, three fans and pure faith rises into the sky, leaving behind a cloud of pepper smoke and one lost curtain. Down below, for the first time in a hundred years, the Central Computer says: “Error”."
+                },
+                {
+                    "speaker": "jenny",
+                    "text": "We’re flying! We’re actually flying!"
+                },
+                {
+                    "speaker": "spatifablax",
+                    "text": "Attention, all ships in the galaxy: we are coming in. We have no brakes, but we have a guitar."
+                },
+                {
+                    "speaker": "kraiolla",
+                    "text": "And duct tape. The main thing is, we have duct tape."
+                }
+            ]
+        }
     }
 }
