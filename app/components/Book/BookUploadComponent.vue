@@ -174,7 +174,7 @@
 
 <script setup lang="ts">
 import type { ParserMode } from "~/types/book";
-import { getApiErrorDetail, getApiErrorStatus } from "~/utils/apiError";
+import { getApiErrorDetail, getApiErrorMessage, getApiErrorStatus } from "~/utils/apiError";
 
 const bookService = useBookService();
 const config = useRuntimeConfig();
@@ -188,6 +188,7 @@ const parserMode = ref<ParserMode>("spacy");
 const llmProvider = ref<string | null>(null);
 
 const ALLOWED_EXTENSIONS = new Set(config.public.uploadBookFormats as string[]);
+// Checked before sending: the backend refuses bodies over 25 MB with a 413
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
 
 const triggerFileInput = (): void => {
@@ -281,8 +282,15 @@ const uploadBook = async (): Promise<void> => {
     await refreshNuxtData("books-list");
   } catch (err) {
     const status = getApiErrorStatus(err);
-    const detail = status === 400 || status === 422 ? getApiErrorDetail(err) : null;
-    error.value = detail || $t("upload.upload_error");
+    if (status === 413) {
+      error.value = $t("upload.file_too_large");
+    } else if (status === 429) {
+      // Daily limit: the backend says when it resets. Never retried automatically.
+      error.value = getApiErrorMessage(err) || $t("upload.limit_reached");
+    } else {
+      const detail = status === 400 || status === 422 ? getApiErrorDetail(err) : null;
+      error.value = detail || $t("upload.upload_error");
+    }
     console.error(err);
   } finally {
     isUploading.value = false;

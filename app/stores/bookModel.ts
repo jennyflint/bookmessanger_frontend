@@ -60,12 +60,19 @@ export const useBookModelStore = defineStore('bookModel', () => {
     })
   }
 
+  /** Characters for `POST /book/convert/{id}`, with avatars the backend accepts */
   const getPreparedCharacters = (): object[] => {
     if (!bookModel.value) return []
+
+    const knownAvatars = [...availableAvatars.value, ...useUserAvatarsStore().avatars.map(avatar => avatar.url)]
+    const allowedOrigins = new Set(
+      knownAvatars.map(getAvatarOrigin).filter((origin): origin is string => origin !== null)
+    )
+
     return bookModel.value.characters.map(character => ({
       id: character.id,
       name: character.name,
-      avatar: character.avatar
+      avatar: sanitizeAvatarUrl(character.avatar, allowedOrigins)
     }))
   }
 

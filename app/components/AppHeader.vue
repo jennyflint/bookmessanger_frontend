@@ -16,7 +16,10 @@
           {{ userStore.user.email }}
         </span>
 
-        <button class="logout-btn flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[14px] font-medium text-[#ff6b6b] hover:bg-[#ff6b6b]/5 transition-colors" @click="handleLogout">
+        <button
+          class="logout-btn flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[14px] font-medium text-[#ff6b6b] hover:bg-[#ff6b6b]/5 transition-colors disabled:opacity-60"
+          :disabled="isLoggingOut"
+          @click="handleLogout">
           <svg
             class="w-4 h-4"
             fill="none"
@@ -42,10 +45,15 @@ import { useUserStore } from '~/stores/user'
 const config = useRuntimeConfig()
 const userStore = useUserStore()
 const localePath = useLocalePath()
+const auth = useAuth()
 
-const handleLogout = (): void => {
-  userStore.logout()
-  navigateTo(localePath('/auth/login'))
+const isLoggingOut = ref(false)
+
+// Revokes the refresh token, clears the cookies, the stores and the socket, then opens the login page
+const handleLogout = async (): Promise<void> => {
+  if (isLoggingOut.value) return
+  isLoggingOut.value = true
+  await auth.logout()
 }
 </script>
 

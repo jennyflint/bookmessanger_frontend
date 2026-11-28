@@ -325,10 +325,11 @@ const onFileChange = async (event: Event): Promise<void> => {
     await userAvatarsStore.uploadAvatar(file);
     toast.success(t("select_avatar_modal.my.uploaded"), { id: toastId });
   } catch (err) {
-    toast.error(
-      getApiErrorMessage(err) ?? t("select_avatar_modal.my.errors.upload_failed"),
-      { id: toastId }
-    );
+    // 413: the body went over the backend limit, a size problem rather than a server one
+    const message = getApiErrorStatus(err) === 413
+      ? t("select_avatar_modal.my.errors.too_large", { size: MAX_AVATAR_SIZE_LABEL })
+      : getApiErrorMessage(err) ?? t("select_avatar_modal.my.errors.upload_failed");
+    toast.error(message, { id: toastId });
   }
 };
 

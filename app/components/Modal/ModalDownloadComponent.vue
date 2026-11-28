@@ -274,8 +274,19 @@
                 <skeleton-download-history-component />
               </div>
 
-              <div v-else-if="historyError" class="text-xs text-center text-red-500 py-4">
-                {{ historyError }}
+              <div
+                v-else-if="historyError"
+                role="alert"
+                class="text-xs text-center text-red-500 py-4"
+              >
+                {{ $t("error.loading") }}
+                <button
+                  type="button"
+                  class="underline ml-1"
+                  @click="fetchDownloadHistory"
+                >
+                  {{ $t("error.retry") }}
+                </button>
               </div>
 
               <div
@@ -503,14 +514,17 @@
 </template>
 
 <script setup lang="ts">
+import { toast } from "vue-sonner";
 import type { BookModel } from "@/types/bookModel";
 import type {
+  BookId,
   DownloadBook,
   DownloadBookParams,
   DownloadBookStatus,
   ExportBookFormat,
 } from "@/types/book";
 
+const { t } = useI18n();
 const downloadService = useDownloadService();
 const bookModelStore = useBookModelStore();
 const templateStore = useTemplateStore();
@@ -528,7 +542,7 @@ const props = defineProps<{
   modelValue: boolean;
   htmlContent?: string;
   jsonContent?: BookModel | null;
-  bookId: number;
+  bookId: BookId;
   fileName?: string;
   templateName?: string;
 }>();
@@ -597,6 +611,13 @@ const executeDelete = async (): Promise<void> => {
     isConfirmDeleteOpen.value = false;
   } catch (error) {
     console.error("Failed to delete file:", error);
+    if (getApiErrorStatus(error) === 404) {
+      // Already gone: the list is just out of date
+      await fetchDownloadHistory();
+      isConfirmDeleteOpen.value = false;
+    } else {
+      toast.error(getApiErrorMessage(error) || t("download_modal.errors.generic"));
+    }
   } finally {
     isDeleting.value = false;
     activeActionId.value = null;
@@ -629,6 +650,14 @@ const handleDownloadExisting = async (file: DownloadBook): Promise<void> => {
     await downloadService.downloadCompleteBook(props.bookId, file.id);
   } catch (error) {
     console.error("Failed to download existing file:", error);
+    if (getApiErrorStatus(error) === 404) {
+      toast.error(t("errors.export_not_found"));
+      await fetchDownloadHistory();
+    } else {
+      toast.error(t("notifications.download_error.title"), {
+        description: t("notifications.download_error.description"),
+      });
+    }
   } finally {
     activeActionId.value = null;
     currentAction.value = null;
@@ -711,6 +740,19 @@ const downloadJson = async (): Promise<void> => {
   closeModal();
 };
 
+/** Message for a failed `POST /book/convert/{id}`. Nothing here is retried automatically. */
+const exportErrorMessage = (error: unknown): string => {
+  const status = getApiErrorStatus(error);
+  // Daily export limit: the backend `detail` says when it resets
+  if (status === 429) return getApiErrorMessage(error) || t("download_modal.errors.limit_reached");
+  if (status === 413) return t("download_modal.errors.too_large");
+  // The book was deleted (or is not yours): "Book not found"
+  if (status === 404) return t("errors.book_not_found.title");
+  // An avatar URL the backend does not accept (not on APP_URL)
+  if (status === 422) return t("download_modal.errors.invalid_avatar");
+  return getApiErrorMessage(error) || t("download_modal.errors.generic");
+};
+
 const executeDownload = async (): Promise<void> => {
   if (!selectedTemplate.value || !selectedFormat.value) return;
 
@@ -734,6 +776,7 @@ const executeDownload = async (): Promise<void> => {
     closeModal();
   } catch (error) {
     console.error("Download start failed:", error);
+    toast.error(exportErrorMessage(error));
   } finally {
     isStartingDownload.value = false;
   }

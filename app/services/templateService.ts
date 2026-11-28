@@ -33,7 +33,7 @@ export const useTemplateService = (): {
 
   const getTemplateByValue = async (value: string): Promise<string | null> => {
     const response = await api.get<string>(
-      `/template/code/${value}`
+      `/template/code/${encodeURIComponent(value)}`
     );
     return response || null;
   }

@@ -1,8 +1,13 @@
-import type { ApiComposable, ApiOptions, SafeBody, RefreshResponse } from '@/types/api'
+import type { ApiComposable, ApiOptions, SafeBody } from '@/types/api'
 import { useUserStore } from '@/stores/user'
-import type { FetchError } from 'ofetch'
 
-let refreshPromise: Promise<void> | null = null
+/**
+ * Set during SSR when a request was refused for lack of a valid access token.
+ * The token is never refreshed on the server (the rotated refresh cookie would not
+ * reach the browser), so the client refreshes it after hydration and loads the data
+ * again (see plugins/auth.client.ts).
+ */
+export const SSR_UNAUTHORIZED_STATE = 'auth:ssr-unauthorized'
 
 /**
  * Example request for ssr
@@ -14,63 +19,67 @@ let refreshPromise: Promise<void> | null = null
 export const useApi = (): ApiComposable => {
   const config = useRuntimeConfig()
   const userStore = useUserStore()
-  const localePath = useLocalePath()
+  const auth = useAuth()
+  const ssrUnauthorized = useState<boolean>(SSR_UNAUTHORIZED_STATE, () => false)
 
   const apiBase = import.meta.server ? config.apiBase : config.public.apiBase
   const apiVersion = config.public.defaultApiVersion
   const baseURL = `${apiBase}/${apiVersion}`
 
-  const request = async <T>(url: string, options: ApiOptions = {}, isRetry = false): Promise<T> => {
-    const fetchOptions: Parameters<typeof $fetch>[1] = {
-      baseURL,
-      ...options,
-      method: (options.method || 'GET') as 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH',
-      onRequest(context) {
-        context.options.headers = new Headers(context.options.headers || {})
-        if (userStore.accessToken) {
-          context.options.headers.set('Authorization', `Bearer ${userStore.accessToken}`)
-        }
+  const withAuthHeader = (headers: ApiOptions['headers'], token: string | null): Headers => {
+    const result = new Headers(headers as HeadersInit | undefined)
+    if (token) result.set('Authorization', `Bearer ${token}`)
+    return result
+  }
+
+  /**
+   * Sends a request with the current access token. On a 401 the token is refreshed
+   * (one refresh for all parallel requests and tabs) and the request is repeated once.
+   * Other errors (429, 413, 422...) are thrown as they are and never repeated.
+   */
+  const withAuth = async <T>(send: (token: string | null) => Promise<T>): Promise<T> => {
+    let token = userStore.accessToken
+
+    if (import.meta.server) {
+      if (!token && userStore.isAuthenticated) {
+        ssrUnauthorized.value = true
+        throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
       }
+      try {
+        return await send(token)
+      } catch (error: unknown) {
+        if (getApiErrorStatus(error) === 401) ssrUnauthorized.value = true
+        throw error
+      }
+    }
+
+    // The access cookie has expired but the session has not: refresh before the request
+    if (!token && userStore.isAuthenticated) {
+      token = await auth.refreshAccessToken(null)
     }
 
     try {
-      return await $fetch<T>(url, fetchOptions)
+      return await send(token)
     } catch (error: unknown) {
-      const fetchError = error as FetchError
-
-      if (fetchError.response?.status === 401 && !isRetry) {
-        if (!userStore.refreshToken) {
-          userStore.logout()
-          navigateTo(localePath('/auth/login'))
-        }
-
-        refreshPromise ??= $fetch<RefreshResponse>('/auth/refresh/token', {
-          baseURL,
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${userStore.refreshToken}`
-          }
-        })
-          .then((res) => {
-            userStore.accessToken = res.access_token
-          })
-          .catch((refreshError: unknown) => {
-            userStore.logout()
-            navigateTo(localePath('/auth/login'))
-            throw refreshError
-          })
-          .finally(() => {
-            refreshPromise = null
-          })
-
-        await refreshPromise
-        return request<T>(url, options, true)
+      if (getApiErrorStatus(error) !== 401) {
+        console.error('[API ERROR]', error)
+        throw error
       }
-
-      console.error('[API ERROR]', fetchError)
-      throw fetchError
     }
+
+    const freshToken = await auth.refreshAccessToken(token)
+    return send(freshToken)
   }
+
+  const request = <T>(url: string, options: ApiOptions = {}): Promise<T> =>
+    withAuth((token) =>
+      $fetch<T>(url, {
+        baseURL,
+        ...options,
+        method: (options.method || 'GET') as 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH',
+        headers: withAuthHeader(options.headers, token)
+      })
+    )
 
   return {
     get: <T>(url: string, params?: Record<string, unknown>): Promise<T> =>
@@ -94,22 +103,22 @@ export const useApi = (): ApiComposable => {
     delete: <T>(url: string): Promise<T> => request<T>(url, { method: 'DELETE' }),
     download: async (url: string): Promise<void> => {
       try {
-        const response = await $fetch.raw(url, {
-          baseURL,
-          method: 'GET',
-          responseType: 'blob',
-          headers: userStore.accessToken 
-            ? { Authorization: `Bearer ${userStore.accessToken}` } 
-            : {}
-        })
+        const response = await withAuth((token) =>
+          $fetch.raw(url, {
+            baseURL,
+            method: 'GET',
+            responseType: 'blob',
+            headers: withAuthHeader(undefined, token)
+          })
+        )
 
         let fileName = 'unknown';
         const disposition = response.headers.get('content-disposition');
-        
+
         if (disposition && disposition.includes('filename=')) {
           const matches = disposition.match(/filename="?([^"]+)"?/);
           if (matches && matches[1]) {
-            fileName = matches[1]; 
+            fileName = matches[1];
           }
         }
 
@@ -124,18 +133,18 @@ export const useApi = (): ApiComposable => {
           if (ext) fileName = `${fileName}.${ext}`;
         }
 
-        const fileData = response._data as Blob; 
+        const fileData = response._data as Blob;
         const urlObj = window.URL.createObjectURL(fileData);
-        
+
         const link = document.createElement('a');
         link.href = urlObj;
         link.setAttribute('download', fileName);
-        
+
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         window.URL.revokeObjectURL(urlObj);
-        
+
       } catch (error) {
         console.error('[API DOWNLOAD ERROR]', error);
         throw error;

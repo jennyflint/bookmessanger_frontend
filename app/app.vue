@@ -26,9 +26,10 @@ import { Toaster, toast } from "vue-sonner";
 import "vue-sonner/style.css";
 
 const { t } = useI18n();
+const localePath = useLocalePath();
 const { isDark } = useTheme();
 
-const { connect } = useNotificationSocket();
+const { connect, disconnect } = useNotificationSocket();
 const downloadStore = useDownloadStore();
 const bookStore = useBookStore();
 const userStore = useUserStore();
@@ -69,7 +70,8 @@ const startWebSocket = (): void => {
                 const bookId = payload.book_id;
                 const downloadId = payload.convert_item_id;
 
-                if (!bookId || !downloadId) {
+                // book_id is a UUID string, convert_item_id (the export) stays a number
+                if (!isBookId(bookId) || !downloadId) {
                   toast.error(t("notifications.missing_download_data"));
                   return;
                 }
@@ -78,6 +80,11 @@ const startWebSocket = (): void => {
                 toast.success(t("notifications.download_started"));
               } catch (error) {
                 console.error(t("notifications.download_error_console"), error);
+                if (getApiErrorStatus(error) === 404) {
+                  // The book or the export was deleted in the meantime
+                  toast.error(t("errors.export_not_found"));
+                  return;
+                }
                 toast.error(t("notifications.download_error.title"), {
                   description: t("notifications.download_error.description"),
                 });
@@ -112,11 +119,18 @@ const stopWebSocket = (): void => {
 
 watch(
   isAuthenticated,
-  (isLoggedIn) => {
+  (isLoggedIn, wasLoggedIn) => {
     if (isLoggedIn) {
       startWebSocket();
-    } else {
-      stopWebSocket();
+      return;
+    }
+
+    stopWebSocket();
+    // The socket may still serve other listeners (template generation): close it for good
+    disconnect();
+    // Logged out in another tab: the session cookies are gone here too
+    if (wasLoggedIn && import.meta.client) {
+      window.location.assign(localePath("/auth/login"));
     }
   },
   { immediate: true }

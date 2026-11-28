@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { BookDetailResponse } from '@/types/book'
+import type { BookDetailResponse, BookId } from '@/types/book'
 import type { ActionStatus } from '@/types/action'
 import type { RequestParams } from '~/types/api'
 import { useBookService } from '~/services/bookService' 
@@ -39,7 +39,7 @@ export const useBookStore = defineStore('bookStore', () => {
    * several parsing actions, and only the newest one belongs to the running job.
    */
   const updateBookActionStatus = (
-    bookId: number,
+    bookId: BookId,
     actionType: string,
     newStatus: ActionStatus,
     errorMessage?: string | null

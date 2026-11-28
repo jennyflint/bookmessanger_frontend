@@ -25,6 +25,23 @@ export default defineNuxtConfig({
     }
   },
   compatibilityDate: '2025-07-15',
+  routeRules: {
+    // The CSP of the rendered pages is set in server/plugins/security-headers.ts
+    '/**': {
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+      },
+    },
+    // Host for template HTML (see app/utils/templateFrame.ts). Templates need inline
+    // scripts, so the policy is open, but `sandbox allow-scripts` always gives the page
+    // an opaque origin, even when it is opened directly: no access to app cookies or storage.
+    '/template-frame.html': {
+      headers: {
+        'Content-Security-Policy': "sandbox allow-scripts; frame-ancestors 'self'",
+      },
+    },
+  },
   devtools: { enabled: true },
 
   devServer: {

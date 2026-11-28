@@ -1,5 +1,6 @@
 import type {
   BookDetailResponse,
+  BookId,
   BookParseResponse,
   ParserMode,
   ParserOptionsResponse,
@@ -11,16 +12,16 @@ import { usesLlm } from '~/utils/parserMode'
 export const useBookService = (): {
   getBooks: (params?: RequestParams) => Promise<PaginatedResponse<BookDetailResponse>>
   uploadBook: (file: File, parserMode?: ParserMode, llmProvider?: string | null) => Promise<BookParseResponse>
-  reparseBook: (id: number, options?: ReparseBookParams) => Promise<BookParseResponse>
+  reparseBook: (id: BookId, options?: ReparseBookParams) => Promise<BookParseResponse>
   getParserOptions: () => Promise<ParserOptionsResponse>
-  deleteBook: (id: number) => Promise<string>
+  deleteBook: (id: BookId) => Promise<string>
 } => {
   const api = useApi()
 
   const getBooks = async (params?: RequestParams): Promise<PaginatedResponse<BookDetailResponse>> => {
     const response = await api.get<PaginatedResponse<BookDetailResponse>>(
       '/book/list',
-    params as Record<string, unknown>
+      normalizeListParams(params) as Record<string, unknown> | undefined
     );
     return {
       data: response?.data || [],
@@ -51,7 +52,7 @@ export const useBookService = (): {
    * Start parsing the book again. Without options the backend reuses
    * the mode and provider saved with the book.
    */
-  const reparseBook = (id: number, options?: ReparseBookParams): Promise<BookParseResponse> => {
+  const reparseBook = (id: BookId, options?: ReparseBookParams): Promise<BookParseResponse> => {
     let body: ReparseBookParams | undefined
     if (options?.parser_mode) {
       body = { parser_mode: options.parser_mode }
@@ -60,15 +61,15 @@ export const useBookService = (): {
       }
     }
 
-    return api.post<BookParseResponse>(`/book/parse/${id}`, body)
+    return api.post<BookParseResponse>(`/book/parse/${encodeURIComponent(id)}`, body)
   }
 
   const getParserOptions = (): Promise<ParserOptionsResponse> => {
     return api.get<ParserOptionsResponse>('/book/parser/options')
   }
 
-  const deleteBook = (id: number): Promise<string> => {
-    const response = api.delete<string>(`/book/delete/${id}`)
+  const deleteBook = (id: BookId): Promise<string> => {
+    const response = api.delete<string>(`/book/delete/${encodeURIComponent(id)}`)
     return response || ''
   }
   return {

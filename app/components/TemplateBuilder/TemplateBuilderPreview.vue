@@ -8,7 +8,7 @@
       v-for="(frame, index) in frames"
       :key="index"
       :ref="(el) => setFrameRef(el, index)"
-      :srcdoc="frame.srcdoc"
+      :src="frame.src"
       title="Template builder preview"
       sandbox="allow-scripts"
       class="absolute inset-0 w-full h-full border-0 bg-white"
@@ -37,6 +37,9 @@
  *
  * Anything else (the script, the book data) needs a reload. It happens in the hidden frame,
  * which takes over only once it has rendered, its fonts are ready and its scroll matches.
+ *
+ * The frames load public/template-frame.html (sandboxed, opaque origin) and get the HTML
+ * by postMessage, never through srcdoc: see utils/templateFrame.ts.
  */
 
 const props = defineProps<{
@@ -44,7 +47,10 @@ const props = defineProps<{
 }>()
 
 interface PreviewFrame {
-  srcdoc: string
+  /** Frame host URL, undefined until the first HTML */
+  src: string | undefined
+  /** Page the host is given once it says it is ready */
+  html: string
   /** The page without its styles: equal keys mean a style update is enough */
   key: string
   ready: boolean
@@ -176,8 +182,8 @@ const withBridge = (html: string): string =>
   html.includes('</body>') ? html.replace('</body>', () => `${BRIDGE_SCRIPT}\n</body>`) : html + BRIDGE_SCRIPT
 
 const frames = reactive<PreviewFrame[]>([
-  { srcdoc: '', key: '', ready: false },
-  { srcdoc: '', key: '', ready: false }
+  { src: undefined, html: '', key: '', ready: false },
+  { src: undefined, html: '', key: '', ready: false }
 ])
 const active = ref(0)
 /** Frame that is loading the next version, null when none */
@@ -186,6 +192,7 @@ const hasShownFrame = ref(false)
 const frameRefs: (HTMLIFrameElement | null)[] = [null, null]
 
 let scrollY = 0
+let frameVersion = 0
 
 const setFrameRef = (el: unknown, index: number): void => {
   frameRefs[index] = el instanceof HTMLIFrameElement ? el : null
@@ -196,7 +203,8 @@ const post = (index: number, message: Record<string, unknown>): void => {
 }
 
 const update = (html: string): void => {
-  if (!html) return
+  // Frames are only loaded in the browser, once the message listener can hear them
+  if (!html || import.meta.server) return
 
   const key = html.replace(STYLE_BLOCK, '')
   const css = extractCss(html)
@@ -213,7 +221,8 @@ const update = (html: string): void => {
   if (!target) return
   if (target.key === key && pending.value === back) return
 
-  target.srcdoc = withBridge(html)
+  target.html = withBridge(html)
+  target.src = templateFrameSrc(++frameVersion)
   target.key = key
   target.ready = false
   pending.value = back
@@ -222,6 +231,14 @@ const update = (html: string): void => {
 watch(() => props.html, update, { immediate: true })
 
 const onMessage = (event: MessageEvent): void => {
+  // The frame host asks for its page
+  const hostIndex = frameRefs.findIndex(frame => getTemplateFrameEvent(event, frame) === 'host-ready')
+  if (hostIndex >= 0) {
+    const frame = frames[hostIndex]
+    if (frame?.html) sendHtmlToTemplateFrame(frameRefs[hostIndex], frame.html)
+    return
+  }
+
   const data = event.data as BridgeMessage | undefined
   if (!data || data.source !== BRIDGE_ID) return
 

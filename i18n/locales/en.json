@@ -19,7 +19,15 @@
             }
         },
         "login_with_google": "Continue with Google",
-        "logout": "Log out"
+        "logout": "Log out",
+        "login_errors": {
+            "OAUTH_FAILED": "Google sign-in failed. Please try again.",
+            "USER_INFO_NOT_FOUND": "Google did not share your profile details. Please try again or use another account.",
+            "EMAIL_NOT_VERIFIED": "The email of this Google account is not verified. Verify it in your Google account and try again.",
+            "EMAIL_AUTH_REQUIRED": "This email is registered with a different sign-in method. Please use it to sign in.",
+            "USER_INACTIVE": "This account has been deactivated. Please contact support.",
+            "unknown": "Sign-in failed. Please try again."
+        }
     },
     "book_list": {
         "uploaded_books": "Uploaded books"
@@ -53,6 +61,7 @@
         "upload_file_to_convert": "Upload a file to convert it into an interactive chat",
         "invalid_file_format": "Invalid file format. Please upload {formats}.",
         "file_too_large": "The file is too large. Maximum size: 20 MB.",
+        "limit_reached": "You have reached the daily upload limit. Please try again tomorrow.",
         "upload_error": "An error occurred during upload. Please try again.",
         "beta_description": "This app is in beta, currently only books in Ukrainian and English are supported"
     },
@@ -103,6 +112,7 @@
         "started": "Re-parsing started",
         "errors": {
             "already_parsing": "The book is already being parsed. Please wait for it to finish.",
+            "limit_reached": "You have reached the daily parsing limit. Please try again tomorrow.",
             "bad_request": "Failed to start parsing: the book has no text or the provider is unavailable.",
             "generic": "Failed to start re-parsing. Please try again."
         }
@@ -117,6 +127,22 @@
         "terms_of_use": "Terms of Use",
         "privacy_policy": "Privacy Policy",
         "and": "and"
+    },
+    "errors": {
+        "book_not_found": {
+            "title": "Book not found",
+            "description": "This book does not exist or has been deleted. Old links with a numeric book number no longer work."
+        },
+        "page_not_found": {
+            "title": "Page not found",
+            "description": "There is no page at this address."
+        },
+        "something_went_wrong": {
+            "title": "Something went wrong",
+            "description": "Could not load the data. Check your connection and try again."
+        },
+        "back_to_books": "Back to my books",
+        "export_not_found": "This file no longer exists. The list has been updated."
     },
     "error": {
         "loading": "Loading error",
@@ -151,6 +177,12 @@
         "extended_mode": "Switch to advanced mode",
         "previous_downloads": "Previous downloads",
         "no_downloads_yet": "No files downloaded yet",
+        "errors": {
+            "limit_reached": "You have reached the daily export limit. Please try again tomorrow.",
+            "invalid_avatar": "Some character avatars cannot be used. Choose avatars from the list and try again.",
+            "too_large": "The request is too large to export.",
+            "generic": "Could not start the export. Please try again."
+        },
         "success": {
             "title": "Success",
             "message": "Book download preparation has started"
@@ -184,6 +216,7 @@
         }
     },
     "template": {
+        "not_found": "Template not found. It may have been deleted.",
         "tab": "Templates",
         "label": "Choose any template",
         "loading": "Loading template...",
@@ -582,7 +615,8 @@
         "success": "Template saved",
         "errors": {
             "name_required": "Enter a template name (at least 2 characters)",
-            "save": "Could not save the template"
+            "save": "Could not save the template",
+            "save_as_new": "Your settings are kept: saving will create a new template."
         },
         "demo": {
             "title": "The Junkyard Rocket: a Rock Opera in Seven Parts",

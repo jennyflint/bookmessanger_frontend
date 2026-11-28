@@ -177,7 +177,7 @@ import { useParserOptionsStore } from "~/stores/parserOptions";
 import type { BookDetailResponse, ParserMode, ReparseBookParams } from "~/types/book";
 import type { ActionResponse } from "~/types/action";
 import { BOOK_PARSING_ACTION, getLatestAction } from "~/utils/bookActions";
-import { getApiErrorDetail, getApiErrorStatus } from "~/utils/apiError";
+import { getApiErrorDetail, getApiErrorMessage, getApiErrorStatus } from "~/utils/apiError";
 import { isKnownParserMode, usesLlm } from "~/utils/parserMode";
 
 const bookStore = useBookStore();
@@ -278,6 +278,14 @@ const executeReparse = async (): Promise<void> => {
       // The list is out of date: show the running job instead of the button
       isReparseModalOpen.value = false;
       await refreshNuxtData("books-list");
+    } else if (status === 404) {
+      // Deleted in the meantime: the list is out of date
+      toast.error($t("errors.book_not_found.title"));
+      isReparseModalOpen.value = false;
+      await refreshNuxtData("books-list");
+    } else if (status === 429) {
+      // Daily parsing limit: shown as is, never retried automatically
+      toast.error(getApiErrorMessage(err) || $t("reparse.errors.limit_reached"));
     } else if (status === 400) {
       toast.error($t("reparse.errors.bad_request"), withDetail(err));
     } else {

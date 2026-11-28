@@ -237,6 +237,7 @@
 </template>
 
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import type { CustomTemplateResponse } from '@/types/templateBuilder'
 
 type PreviewTab = 'json' | 'templates'
@@ -247,7 +248,8 @@ const templateStore = useTemplateStore()
 const { bookModel } = storeToRefs(bookModelStore)
 
 const route = useRoute()
-const id = Number(route.params.id)
+// A UUID string, checked by the page before anything is loaded
+const id = String(route.params.id)
 
 const activeTab = ref<PreviewTab>('templates')
 const selectedTemplate = ref('')
@@ -277,8 +279,7 @@ const processedTemplateCode = computed(() => {
   const code = templateStore.currentTemplateCode
   if (!code) return ''
 
-  const jsonDataString = bookModel.value ? JSON.stringify(bookModel.value, null, 2) : '{}'
-  return code.replace(/\{\{\s*json_data\s*\}\}/g, jsonDataString)
+  return fillTemplateData(code, bookModel.value)
 })
 
 onMounted(async () => {
@@ -306,8 +307,18 @@ const copyToClipboard = async (): Promise<void> => {
 }
 
 const handleTemplateChange = async (): Promise<void> => {
-  if (selectedTemplate.value) {
-    await templateStore.fetchTemplateByValue(selectedTemplate.value)
+  if (!selectedTemplate.value) return
+  await templateStore.fetchTemplateByValue(selectedTemplate.value)
+
+  // A custom template deleted elsewhere: tell the user and fall back to a standard one
+  if (templateStore.isTemplateNotFound) {
+    toast.error(t('template.not_found'))
+    await templateStore.fetchTemplates()
+    const fallback = templateStore.standardTemplates[0]?.value ?? ''
+    if (fallback && fallback !== selectedTemplate.value) {
+      selectedTemplate.value = fallback
+      await templateStore.fetchTemplateByValue(fallback)
+    }
   }
 }
 

@@ -94,6 +94,11 @@ const executeDelete = async (): Promise<void> => {
     isConfirmDeleteOpen.value = false;
   } catch (err) {
     console.error("Failed to delete book:", err);
+    if (getApiErrorStatus(err) === 404) {
+      // Already deleted (e.g. in another tab): the list is just out of date
+      await refresh();
+      isConfirmDeleteOpen.value = false;
+    }
   } finally {
     isDeleting.value = false;
     bookToDelete.value = null;

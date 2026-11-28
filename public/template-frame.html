@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Template preview</title>
+</head>
+<body>
+<!--
+  Renders template HTML (from GET /template/code/{value} or the template builder)
+  in a sandbox, away from the app document.
+
+  Why not <iframe srcdoc>: a srcdoc document inherits the CSP of the app, and that CSP
+  forbids inline scripts, which templates need. This page has a policy of its own
+  (see routeRules in nuxt.config.ts), and its `sandbox allow-scripts` directive gives it
+  an opaque origin even if it is opened directly: template code can never read the
+  app cookies, storage or DOM.
+
+  Protocol (messages carry `source: 'template-frame'`):
+    frame  -> parent  { type: 'host-ready' }     this page is loaded and waits for HTML
+    parent -> frame   { type: 'render', html }   the HTML to show, accepted once
+    frame  -> parent  { type: 'rendered' }       the HTML is written and has loaded
+  Each new HTML is a new load of this page.
+
+  Plain ES5 on purpose, like the builder bridge script.
+-->
+<script>
+(function () {
+  var ID = 'template-frame';
+  var host = window.parent;
+  // Opened on its own: nothing to talk to
+  if (!host || host === window) return;
+
+  function send(type) {
+    host.postMessage({ source: ID, type: type }, '*');
+  }
+
+  function onMessage(event) {
+    if (event.source !== host) return;
+    var data = event.data;
+    if (!data || data.source !== ID || data.type !== 'render' || typeof data.html !== 'string') return;
+    window.removeEventListener('message', onMessage);
+
+    // Replaces this page with the template. Its scripts run under the policy of this page.
+    document.open();
+    document.write(data.html);
+    document.close();
+
+    var done = false;
+    function rendered() {
+      if (done) return;
+      done = true;
+      send('rendered');
+    }
+    if (document.readyState === 'complete') {
+      rendered();
+    } else {
+      window.addEventListener('load', rendered);
+      setTimeout(rendered, 3000);
+    }
+  }
+
+  window.addEventListener('message', onMessage);
+  send('host-ready');
+})();
+</script>
+</body>
+</html>

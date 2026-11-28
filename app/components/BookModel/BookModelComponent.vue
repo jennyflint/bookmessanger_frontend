@@ -1,12 +1,21 @@
 <template>
   <div>
     <div class="max-w-6xl mx-auto p-4 sm:p-6">
-      <div class="pb-2">
-        <book-model-character-list-component v-if="!isAvatarPending" />
-        <skeleton-character-list-component v-else :count="16" />
-      </div>
+      <!-- 5xx or network error: never an empty screen -->
+      <load-error-component
+        v-if="loadFailed"
+        :is-retrying="modelStatus === 'pending'"
+        @retry="refreshModel()"
+      />
 
-      <book-model-sentence-component />
+      <template v-else>
+        <div class="pb-2">
+          <book-model-character-list-component v-if="!isAvatarPending" />
+          <skeleton-character-list-component v-else :count="16" />
+        </div>
+
+        <book-model-sentence-component />
+      </template>
     </div>
   </div>
 </template>
@@ -16,7 +25,8 @@ import type { BookModel } from "~/types/bookModel";
 import type { AvatarItems } from "~/types/avatar";
 
 const route = useRoute();
-const id = computed(() => route.params.id);
+// The page has already checked that this is a UUID (definePageMeta validate)
+const id = computed(() => String(route.params.id));
 
 const bookModelService = useBookModelService();
 const avatarService = useAvatarService();
@@ -26,11 +36,38 @@ const bookModelStore = useBookModelStore();
 // old instance unmounts after the new one has already filled the store.
 bookModelStore.clearBookModel();
 
-const { data: response } = await useAsyncData<BookModel>(
+const {
+  data: response,
+  error: modelError,
+  status: modelStatus,
+  refresh: refreshModel,
+} = await useAsyncData<BookModel>(
   () => `book-model-${id.value}`,
-  () => bookModelService.getBookModel(Number(id.value)),
+  async () => {
+    try {
+      return await bookModelService.getBookModel(id.value);
+    } catch (err: unknown) {
+      // Unknown, foreign and malformed ids all get a 404: show the "book not found" page.
+      // Works during SSR too, so the response has a real 404 status.
+      if (getApiErrorStatus(err) === 404) showError(createBookNotFoundError());
+      throw err;
+    }
+  },
   { lazy: true }
 );
+
+/**
+ * 5xx and network errors. A 404 has its own page; a 401 is refreshed by useApi,
+ * or the session is over and the user is already on the way to the login page.
+ */
+const loadFailed = computed(() => {
+  const err = modelError.value;
+  if (!err) return false;
+  const cause = (err as { cause?: unknown }).cause ?? err;
+  if (cause instanceof SessionExpiredError) return false;
+  const status = getApiErrorStatus(err) ?? getApiErrorStatus(cause);
+  return status !== 404 && status !== 401;
+});
 
 const {
   data: avatarResponse,

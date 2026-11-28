@@ -6,7 +6,7 @@ import type {
 } from '@/types/templateBuilder'
 
 /** The running request survives a page reload; the backend keeps its state for an hour */
-const STORAGE_KEY = 'template-generation-request'
+const STORAGE_KEY = TEMPLATE_GENERATION_REQUEST_KEY
 const KEEP_MS = 60 * 60 * 1000
 /** No socket event for this long after the start or the last progress: ask the backend */
 const STALE_AFTER_MS = 10_000

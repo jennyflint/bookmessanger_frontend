@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { DownloadBook, DownloadBookStatus } from '~/types/book'
-import type { RequestParams } from '~/types/api'
+import type { BookId, DownloadBook, DownloadBookStatus } from '~/types/book'
+import type { DownloadListSortField, RequestParams } from '~/types/api'
 import { useDownloadService } from '~/services/downloadService'
 
 export const useDownloadStore = defineStore('downloadStore', () => {
@@ -13,7 +13,7 @@ export const useDownloadStore = defineStore('downloadStore', () => {
   })
   const isLoading = ref<boolean>(false)
   const error = ref<string | null>(null)
-  const fetchDownloadList = async (bookId: number, params?: RequestParams): Promise<void> => {
+  const fetchDownloadList = async (bookId: BookId, params?: RequestParams<DownloadListSortField>): Promise<void> => {
     isLoading.value = true
     error.value = null
 
@@ -31,7 +31,7 @@ export const useDownloadStore = defineStore('downloadStore', () => {
     }
   }
 
-  const removeDownload = async (bookId: number, downloadId: number): Promise<void> => {
+  const removeDownload = async (bookId: BookId, downloadId: number): Promise<void> => {
     try {
       const downloadService = useDownloadService()
       await downloadService.deleteDownloadBook(bookId, downloadId)

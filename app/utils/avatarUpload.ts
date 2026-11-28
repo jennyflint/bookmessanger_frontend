@@ -1,14 +1,11 @@
 /**
  * Client-side rules for user avatar uploads.
- *
- * Only PNG for now: the backend accepts PNG, JPEG and WebP, but book export
- * embeds only PNG avatars, so JPEG/WebP would silently disappear from the
- * exported book. When the backend is fixed, add 'image/jpeg' and 'image/webp'
- * here; the file input `accept` and the validation both read from this list.
+ * PNG, JPEG and WebP: book export embeds all three. The file input `accept`
+ * and the validation both read from this list.
  */
-export const ALLOWED_AVATAR_TYPES: readonly string[] = ['image/png']
+export const ALLOWED_AVATAR_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp']
 
-/** Same limit as the backend (2 MB) */
+/** Same limit as the backend (2 MB), checked before sending */
 export const MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024
 
 /** Value for `<input type="file" accept>` */

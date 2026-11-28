@@ -588,7 +588,7 @@ type MobilePane = 'settings' | 'preview'
 type PreviewDevice = 'desktop' | 'mobile'
 type PreviewSource = 'demo' | 'book'
 
-const DRAFT_STORAGE_KEY = 'template-builder-draft'
+const DRAFT_STORAGE_KEY = TEMPLATE_BUILDER_DRAFT_KEY
 /** The preview renders only the start of the book, so it reacts quickly even for long books */
 const PREVIEW_LINES_LIMIT = 80
 const PREVIEW_DEBOUNCE_MS = 250
@@ -862,6 +862,12 @@ const openSavedTemplate = async (template: TemplateList): Promise<void> => {
     editingId.value = id
     mobilePane.value = 'settings'
   } catch (err: unknown) {
+    if (getApiErrorStatus(err) === 404) {
+      // Deleted in another tab: drop it from the list
+      toast.error(t('template.not_found'))
+      await templateStore.fetchTemplates()
+      return
+    }
     const message = getApiErrorMessage(err)
     toast.error(t('template_builder.saved.errors.load'), message ? { description: message } : {})
   } finally {
@@ -889,6 +895,15 @@ const confirmDelete = async (): Promise<void> => {
     isDeleteConfirmOpen.value = false
     templateToDelete.value = null
   } catch (err: unknown) {
+    if (getApiErrorStatus(err) === 404) {
+      // Already gone: the result is the same as a successful delete
+      await Promise.all([templateStore.fetchTemplates(), templateStore.fetchLimits()])
+      if (editingId.value === id) editingId.value = null
+      emit('deleted', template.value)
+      isDeleteConfirmOpen.value = false
+      templateToDelete.value = null
+      return
+    }
     const message = getApiErrorMessage(err)
     toast.error(t('template_builder.saved.errors.delete'), message ? { description: message } : {})
   } finally {
@@ -944,6 +959,13 @@ const saveTemplate = async (asNew: boolean): Promise<void> => {
     emit('saved', saved)
     isOpen.value = false
   } catch (err: unknown) {
+    if (getApiErrorStatus(err) === 404 && editingId.value !== null && !asNew) {
+      // The edited template was deleted elsewhere: the settings stay, the next save creates a new one
+      editingId.value = null
+      await templateStore.fetchTemplates()
+      toast.error(t('template.not_found'), { description: t('template_builder.errors.save_as_new') })
+      return
+    }
     const message = getApiErrorMessage(err)
     toast.error(t('template_builder.errors.save'), message ? { description: message } : {})
   }

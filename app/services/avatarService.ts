@@ -14,9 +14,7 @@ export const useAvatarService = (): {
   const api = useApi()
 
   const getAvatarList = async (limit = 30): Promise<AvatarItems> => {
-    const response = await api.get<AvatarItems>(
-      `/avatar/list?limit=${limit}`
-    );
+    const response = await api.get<AvatarItems>('/avatar/list', { limit: clampListLimit(limit) });
     return response || {};
   }
 

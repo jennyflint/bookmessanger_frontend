@@ -1,13 +1,30 @@
 <template>
   <div class="relative w-full h-full min-h-[500px] flex flex-col bg-white rounded-b-2xl overflow-hidden">
-    <iframe 
+    <!-- Sandboxed, without allow-same-origin: the template HTML never touches the app DOM -->
+    <iframe
       v-if="templateStore.currentTemplateCode && !isFetching"
-      :srcdoc="processedTemplateCode" 
+      ref="frame"
+      :src="frameSrc"
       class="w-full h-full min-h-[550px] border-0"
       title="Template Preview"
       sandbox="allow-scripts"
-      @load="isFrameLoaded = true"
     />
+
+    <div
+      v-else-if="!isFetching && templateStore.isTemplateNotFound"
+      role="alert"
+      class="flex items-center justify-center h-full p-12 text-slate-500 font-mono bg-slate-50 dark:bg-slate-900"
+    >
+      {{ $t('template.not_found') }}
+    </div>
+
+    <!-- 5xx or network error: say so and offer a retry, never a silent empty preview -->
+    <div
+      v-else-if="!isFetching && templateStore.error && templateStore.currentTemplateValue"
+      class="flex items-center justify-center h-full p-6 bg-slate-50 dark:bg-slate-900"
+    >
+      <load-error-component class="w-full max-w-md" @retry="retryTemplate" />
+    </div>
 
     <div v-else-if="!isFetching" class="flex items-center justify-center h-full p-12 text-slate-400 font-mono bg-slate-50 dark:bg-slate-900">
       {{ $t('template.select_to_preview') }}
@@ -56,13 +73,17 @@ const bookModelStore = useBookModelStore()
 const processedTemplateCode = computed(() => {
   const code = templateStore.currentTemplateCode
   if (!code) return ''
-
-  const jsonDataString = bookModelStore.bookModel ? JSON.stringify(bookModelStore.bookModel, null, 2) : '{}'
-
-  return code.replace(/\{\{\s*json_data\s*\}\}/g, jsonDataString)
+  return fillTemplateData(code, bookModelStore.bookModel)
 })
 
+const frame = ref<HTMLIFrameElement | null>(null)
 const isFrameLoaded = ref(false)
+const isMounted = ref(false)
+/** Bumped for every new HTML, which reloads the frame host */
+const frameVersion = ref(0)
+// Only after mounting: a host loaded before hydration would announce itself to nobody
+const frameSrc = computed(() => (isMounted.value ? templateFrameSrc(frameVersion.value) : undefined))
+
 const isFetching = computed(() => props.isInitializing || templateStore.isLoading)
 const isLoaderVisible = computed(() =>
   isFetching.value || (Boolean(templateStore.currentTemplateCode) && !isFrameLoaded.value)
@@ -70,7 +91,25 @@ const isLoaderVisible = computed(() =>
 
 watch(processedTemplateCode, () => {
   isFrameLoaded.value = false
+  frameVersion.value += 1
 })
+
+const retryTemplate = (): void => {
+  const value = templateStore.currentTemplateValue
+  if (value) templateStore.fetchTemplateByValue(value)
+}
+
+const onMessage = (event: MessageEvent): void => {
+  const type = getTemplateFrameEvent(event, frame.value)
+  if (type === 'host-ready') sendHtmlToTemplateFrame(frame.value, processedTemplateCode.value)
+  if (type === 'rendered') isFrameLoaded.value = true
+}
+
+onMounted(() => {
+  window.addEventListener('message', onMessage)
+  isMounted.value = true
+})
+onBeforeUnmount(() => window.removeEventListener('message', onMessage))
 </script>
 
 <style scoped>

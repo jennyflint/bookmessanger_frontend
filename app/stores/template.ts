@@ -32,12 +32,21 @@ export const useTemplateStore = defineStore('template', () => {
     }
   }
 
+  /** The template of the last fetchTemplateByValue, so the preview can retry it */
+  const currentTemplateValue = ref<string | null>(null)
+  /** The last requested template does not exist (404), e.g. a deleted custom-{id} */
+  const isTemplateNotFound = ref(false)
+
   const fetchTemplateByValue = async (value: string): Promise<void> => {
     isLoading.value = true
     error.value = null
+    isTemplateNotFound.value = false
+    currentTemplateValue.value = value
     try {
       currentTemplateCode.value = await templateService.getTemplateByValue(value)
     } catch (err: unknown) {
+      currentTemplateCode.value = null
+      isTemplateNotFound.value = getApiErrorStatus(err) === 404
       if (err instanceof Error) {
         error.value = err.message || `Cannot fetch template: ${value}`
       } else {
@@ -101,11 +110,15 @@ export const useTemplateStore = defineStore('template', () => {
 
   const clearCurrentTemplate = (): void => {
     currentTemplateCode.value = null
+    currentTemplateValue.value = null
+    isTemplateNotFound.value = false
   }
 
   return {
     templates,
     currentTemplateCode,
+    currentTemplateValue,
+    isTemplateNotFound,
     isLoading,
     isSaving,
     error,

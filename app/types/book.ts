@@ -23,9 +23,15 @@ export type ReparseBookParams = {
   llm_provider?: string
 }
 
+/**
+ * Public id of a book: a UUID string such as "c47864c7-e0cf-47cf-91de-75e48d902826".
+ * Books no longer have numeric ids; export ids (DownloadBook.id) are still numbers.
+ */
+export type BookId = string
+
 /** Response of POST /book/upload and POST /book/parse/{book_id} */
 export interface BookParseResponse {
-  id: number
+  id: BookId
   name: string
   parser_mode: ParserMode
   llm_provider: string | null
@@ -39,7 +45,7 @@ export interface CompleteBookResponse {
 }
 
 export interface BookDetailResponse {
-  id: number;
+  id: BookId;
   original_name: string;
   created_at: string;
   updated_at: string;
@@ -55,6 +61,7 @@ export type DownloadBookParams = {
   template: string
 }
 
+/** An export of a book; its id stays numeric */
 export type DownloadBook = {
   id: number;
   name: string;

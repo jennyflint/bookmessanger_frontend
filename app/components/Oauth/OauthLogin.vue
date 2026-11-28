@@ -84,6 +84,14 @@
           </div>
         </div>
 
+        <div
+          v-if="loginError"
+          role="alert"
+          class="mt-8 px-4 py-3 rounded-2xl border-2 border-[#ff6b6b] bg-[#ff6b6b]/10 text-[14px] text-comic-ink leading-snug"
+        >
+          {{ loginError }}
+        </div>
+
         <div class="mt-8">
           <button
             class="comic-btn w-full flex items-center justify-center px-4 py-3 bg-comic-surface text-comic-ink text-[17px] transition-all"
@@ -120,7 +128,7 @@
           <a
             :href="legalUrl('terms')"
             target="_blank"
-            rel="noopener"
+            rel="noopener noreferrer"
             class="text-[#ff6b6b] hover:underline decoration-2 underline-offset-2"
           >
             {{ $t("footer.terms_of_use") }}
@@ -129,7 +137,7 @@
           <a
             :href="legalUrl('privacy')"
             target="_blank"
-            rel="noopener"
+            rel="noopener noreferrer"
             class="text-[#4ecdc4] hover:underline decoration-2 underline-offset-2"
           >
             {{ $t("footer.privacy_policy") }}
@@ -141,8 +149,24 @@
 </template>
 
 <script lang="ts" setup>
+import { OAUTH_ERROR_CODES, type OauthErrorCode } from "~/types/oauth";
+
 const { loginFromProvider } = useOauthService();
-const { locale } = useI18n();
+const { locale, t } = useI18n();
+const route = useRoute();
+
+// The backend sends the user back here with `?error=<code>` when the Google login fails.
+// Only known codes are mapped to a message; the raw value is never shown.
+const loginErrorCode = computed<OauthErrorCode | "unknown" | null>(() => {
+  const raw = route.query.error;
+  const code = Array.isArray(raw) ? raw[0] : raw;
+  if (!code) return null;
+  return (OAUTH_ERROR_CODES as readonly string[]).includes(code) ? (code as OauthErrorCode) : "unknown";
+});
+
+const loginError = computed(() =>
+  loginErrorCode.value ? t(`auth.login_errors.${loginErrorCode.value}`) : null
+);
 const { siteUrl } = useRuntimeConfig().public;
 
 // The static site serves Ukrainian pages under /uk/, while the app locale is "ua"

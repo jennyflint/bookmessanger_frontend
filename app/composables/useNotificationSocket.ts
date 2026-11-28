@@ -1,43 +1,110 @@
-import { useUserStore } from '@/stores/user'
+import type { WsTicketResponse } from '@/types/api'
 
 const socket = ref<WebSocket | null>(null)
 const isConnected = ref(false)
 const listeners = new Set<(data: unknown) => void>()
 let isIntentionalDisconnect = false
+let isConnecting = false
 let reconnectTimeout: ReturnType<typeof setTimeout> | null = null
+let reconnectAttempt = 0
+/** Changes on every disconnect, so a ticket that arrives late does not open a socket */
+let generation = 0
 
+const RECONNECT_BASE_MS = 1_000
+const RECONNECT_MAX_MS = 30_000
+
+/** 1s, 2s, 4s... up to 30s, with jitter so tabs do not reconnect in lockstep */
+const nextReconnectDelay = (): number => {
+  const delay = Math.min(RECONNECT_MAX_MS, RECONNECT_BASE_MS * 2 ** reconnectAttempt)
+  reconnectAttempt += 1
+  return delay / 2 + Math.random() * (delay / 2)
+}
+
+/**
+ * Closes the socket and drops all listeners. Needs no Nuxt context,
+ * so it can be called from logout and session expiry.
+ */
+export const disconnectNotificationSocket = (): void => {
+  isIntentionalDisconnect = true
+  generation += 1
+  isConnecting = false
+  reconnectAttempt = 0
+  if (reconnectTimeout) clearTimeout(reconnectTimeout)
+  reconnectTimeout = null
+
+  if (socket.value) {
+    socket.value.close()
+    socket.value = null
+  }
+  listeners.clear()
+  isConnected.value = false
+}
+
+/**
+ * Notification socket. Every connection, including each reconnect, is opened with
+ * a new one-time ticket from `POST /auth/ws-ticket` (valid 30s): the access token
+ * never goes into the URL, where it would end up in logs.
+ */
 export const useNotificationSocket = (): {
   connect: <T = unknown>(onMessageCallback: (data: T) => void) => () => void
   disconnect: () => void
   isConnected: Ref<boolean>
 } => {
   const config = useRuntimeConfig()
-  const userStore = useUserStore()
+  const api = useApi()
 
-  const establishConnection = (): void => {
-    if (!import.meta.client || socket.value) return
+  const buildSocketUrl = (ticket: string): string => {
+    const apiBase = new URL(config.public.apiBase, window.location.origin)
+    const protocol = apiBase.protocol === 'https:' ? 'wss:' : 'ws:'
+    const url = new URL('/ws/notifications', `${protocol}//${apiBase.host}`)
+    url.searchParams.set('ticket', ticket)
+    return url.href
+  }
+
+  const scheduleReconnect = (): void => {
+    if (isIntentionalDisconnect || reconnectTimeout) return
+    const delay = nextReconnectDelay()
+    console.warn(`WS Disconnected. Retrying in ${Math.round(delay / 1000)}s...`)
+    reconnectTimeout = setTimeout(() => {
+      reconnectTimeout = null
+      establishConnection()
+    }, delay)
+  }
+
+  const establishConnection = async (): Promise<void> => {
+    if (!import.meta.client || socket.value || isConnecting) return
 
     isIntentionalDisconnect = false
-    const apiBaseUrl = config.public.apiBase
+    isConnecting = true
+    const current = generation
 
-    let apiHost = apiBaseUrl
+    let ticket: string
     try {
-      const parsedUrl = new URL(apiBaseUrl, window.location.origin)
-      apiHost = parsedUrl.host
-    } catch {
-      console.warn('Could not parse apiBase, falling back to ' + apiHost)
+      // A 401 here is refreshed and repeated by useApi
+      ticket = (await api.post<WsTicketResponse>('/auth/ws-ticket')).ticket
+    } catch (error: unknown) {
+      if (current !== generation) return
+      isConnecting = false
+      // The session is over and the user is on the way to the login page
+      if (error instanceof SessionExpiredError) return
+      console.error('WS ticket error:', error)
+      scheduleReconnect()
+      return
     }
 
-    const token = userStore.accessToken
-    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
-    const wsUrl = `${protocol}://${apiHost}/ws/notifications?token=${token}`
-    socket.value = new WebSocket(wsUrl)
+    // Disconnected while the ticket was on its way
+    if (current !== generation) return
+    isConnecting = false
 
-    socket.value.onopen = (): void => {
+    const ws = new WebSocket(buildSocketUrl(ticket))
+    socket.value = ws
+
+    ws.onopen = (): void => {
       isConnected.value = true
+      reconnectAttempt = 0
     }
 
-    socket.value.onmessage = (event: MessageEvent): void => {
+    ws.onmessage = (event: MessageEvent): void => {
       try {
         const data = JSON.parse(event.data)
         listeners.forEach(callback => callback(data))
@@ -46,21 +113,18 @@ export const useNotificationSocket = (): {
       }
     }
 
-    socket.value.onclose = (): void => {
+    ws.onclose = (): void => {
+      // A socket replaced or closed on purpose
+      if (socket.value !== ws) return
       isConnected.value = false
       socket.value = null
-
-      if (!isIntentionalDisconnect) {
-        console.warn('WS Disconnected. Retrying in 5s...')
-        reconnectTimeout = setTimeout(() => {
-          establishConnection()
-        }, 5000)
-      }
+      // The ticket is single-use: the next attempt asks for a new one
+      scheduleReconnect()
     }
 
-    socket.value.onerror = (err: Event): void => {
+    ws.onerror = (err: Event): void => {
       console.error('WS Error:', err)
-      socket.value?.close()
+      ws.close()
     }
   }
 
@@ -78,21 +142,9 @@ export const useNotificationSocket = (): {
     }
   }
 
-  const disconnect = (): void => {
-    isIntentionalDisconnect = true
-    if (reconnectTimeout) clearTimeout(reconnectTimeout)
-    
-    if (socket.value) {
-      socket.value.close()
-      socket.value = null
-    }
-    listeners.clear()
-    isConnected.value = false
-  }
-
   return {
     connect,
-    disconnect,
+    disconnect: disconnectNotificationSocket,
     isConnected
   }
 }
