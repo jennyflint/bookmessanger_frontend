@@ -92,6 +92,39 @@
                 />
               </template-builder-section>
 
+              <template-builder-section :title="$t('template_builder.sections.generate')" open>
+                <template-builder-generation-panel :config="config" />
+              </template-builder-section>
+
+              <div
+                v-if="generationResult"
+                role="status"
+                class="mx-4 mt-4 px-3 py-2 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-800 text-xs text-indigo-800 dark:text-indigo-200"
+              >
+                <p class="font-semibold">
+                  {{ $t('template_builder.generate.applied') }}
+                </p>
+                <p v-if="generationResult.summary" class="mt-1 whitespace-pre-line">
+                  {{ generationResult.summary }}
+                </p>
+                <div class="mt-2 flex gap-3">
+                  <button
+                    type="button"
+                    class="font-semibold hover:underline"
+                    @click="undoGeneration"
+                  >
+                    {{ $t('template_builder.generate.undo') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="text-indigo-500 hover:underline"
+                    @click="generationResult = null"
+                  >
+                    {{ $t('template_builder.generate.keep') }}
+                  </button>
+                </div>
+              </div>
+
               <div
                 v-if="editingId"
                 class="mx-4 mt-4 flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300"
@@ -546,6 +579,7 @@ import type { TemplateBuilderDemoSpeaker } from '@/utils/templateBuilderDemo'
 import type { TemplateList } from '@/types/template'
 import type {
   CustomTemplateResponse,
+  TemplateGenerationState,
   TemplateBuilderConfig,
   TemplateBuilderPresetId
 } from '@/types/templateBuilder'
@@ -623,10 +657,62 @@ const editingLabel = computed(() =>
 /** The main button creates a template only when nothing is open; editing (PUT) is always allowed */
 const isCreateBlocked = computed(() => editingId.value === null && templateStore.isLimitReached)
 
-// The limit may have changed in another tab, so it is asked again on every opening
+// The limits may have changed in another tab, so they are asked again on every opening
 watch(isOpen, (open) => {
-  if (open) templateStore.fetchLimits()
+  if (!open) return
+  templateStore.fetchLimits()
+  generation.fetchOptions()
 }, { immediate: true })
+
+/* ===== Generation with an LLM: applying the result ===== */
+
+const generation = useTemplateGenerationStore()
+
+/** The applied generation and the design it replaced, for "Undo" */
+const generationResult = ref<{ summary: string; previous: TemplateBuilderConfig } | null>(null)
+/** The "result is ready" toast is shown once per request while the constructor is closed */
+let announcedRequestId: string | null = null
+
+const applyGeneration = (state: TemplateGenerationState): void => {
+  if (state.status !== 'completed' || !state.config) {
+    toast.error(t('template_builder.generate.errors.failed'), state.detail ? { description: state.detail } : {})
+    return
+  }
+
+  const previous = cloneTemplateBuilderConfig(config.value)
+  config.value = mergeTemplateBuilderConfig(state.config)
+  generationResult.value = { summary: state.summary ?? '', previous }
+  mobilePane.value = 'preview'
+}
+
+const finishedGeneration = computed(() => generation.result)
+
+watch([finishedGeneration, isOpen], ([finished, open]): void => {
+  if (!finished) return
+
+  // A failure needs no constructor: report it at once
+  if (finished.status === 'failed' || open) {
+    const state = generation.takeResult()
+    if (state) applyGeneration(state)
+    return
+  }
+
+  // A design is applied only in the open constructor; until then it waits in the store
+  if (announcedRequestId !== finished.request_id) {
+    announcedRequestId = finished.request_id
+    toast.success(t('template_builder.generate.ready_closed'))
+  }
+}, { immediate: true })
+
+/** Brings back the design that was open before the generation; the name is never touched */
+const undoGeneration = (): void => {
+  if (!generationResult.value) return
+  config.value = generationResult.value.previous
+  generationResult.value = null
+}
+
+// A generation started before a page reload is picked up again
+onMounted((): void => generation.resume())
 
 const isBusy = computed(() => templateStore.isSaving || isDeleting.value || loadingValue.value !== null)
 
@@ -753,6 +839,7 @@ const resetConfig = (): void => {
   templateName.value = ''
   nameError.value = ''
   editingId.value = null
+  generationResult.value = null
   clearDraft()
 }
 
@@ -769,6 +856,7 @@ const openSavedTemplate = async (template: TemplateList): Promise<void> => {
   try {
     const details = await templateStore.fetchCustomTemplate(id)
     config.value = mergeTemplateBuilderConfig(details.config)
+    generationResult.value = null
     templateName.value = details.name || template.label
     nameError.value = ''
     editingId.value = id

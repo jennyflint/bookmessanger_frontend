@@ -1,4 +1,5 @@
 import type { ActionStatus } from '~/types/action'
+import type { TemplateGenerationState } from '~/types/templateBuilder'
 export type SocketConvertStatus = 'processing' | 'completed' | 'failed' | 'removed' | 'new';
 
 export interface BookConvertedEvent {
@@ -16,4 +17,9 @@ export interface CreateBookModelEvent {
   error?: string
 }
 
-export type WebSocketPayload = BookConvertedEvent | CreateBookModelEvent
+/** Progress and result of `POST /template/llm/generate` */
+export interface TemplateGenerationEvent extends TemplateGenerationState {
+  type: 'template_generation'
+}
+
+export type WebSocketPayload = BookConvertedEvent | CreateBookModelEvent | TemplateGenerationEvent

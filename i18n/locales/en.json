@@ -435,6 +435,7 @@
         "name": "Template name",
         "name_placeholder": "For example, My autumn",
         "sections": {
+            "generate": "Generate from a description",
             "background": "Page background",
             "page": "Page",
             "bubble": "Messages",
@@ -511,6 +512,32 @@
             "use_via": "Middle colour",
             "via": "Middle colour",
             "to": "End colour"
+        },
+        "generate": {
+            "loading": "Checking whether generation is available…",
+            "unavailable": "Generating from a description is not available right now. Set up the template by hand or try later",
+            "modes": {
+                "new": "New design",
+                "refine": "Change current"
+            },
+            "prompt_label": "Design description",
+            "placeholder_new": "For example: warm autumn, cosy library, a serif font",
+            "placeholder_refine": "For example: make it darker and add a gradient",
+            "hint_new": "Describe the mood, colours, font",
+            "hint_refine": "Changes to the open design; the background picture stays",
+            "provider": "Model",
+            "button": "Generate",
+            "running": "Generating… {seconds} s",
+            "running_hint": "This can take up to two minutes. You can close the builder: the result appears when you open it again",
+            "usage": "{used} of {max} used today",
+            "applied": "The design is generated and open in the builder",
+            "undo": "Undo",
+            "keep": "Keep",
+            "ready_closed": "Your design is ready. Open the builder to see it",
+            "errors": {
+                "start": "Could not start the generation",
+                "failed": "Could not generate the design"
+            }
         },
         "limits": {
             "counter": "{used} of {max} saved",

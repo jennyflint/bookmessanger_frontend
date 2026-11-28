@@ -109,3 +109,41 @@ export interface CustomTemplateLimits {
   used: number
   max: number
 }
+
+/* ===== Generating a template with an LLM ===== */
+
+/** `GET /template/llm/options`; an empty `providers` list means the feature is off */
+export interface TemplateLlmOptions {
+  providers: { value: string; label: string }[]
+  default_provider: string | null
+  daily_limit: number
+  used_today: number
+  prompt_max_length: number
+}
+
+/** `POST /template/llm/generate`; `config` only when refining the open design */
+export interface TemplateGenerationPayload {
+  prompt: string
+  provider?: string
+  config?: TemplateBuilderConfig
+}
+
+export interface TemplateGenerationStarted {
+  request_id: string
+}
+
+/** `pending` comes only from the GET fallback, `progress` only from the socket */
+export type TemplateGenerationStatus = 'pending' | 'started' | 'progress' | 'completed' | 'failed'
+
+/** State of a generation: the socket event without `type`, or `GET /template/llm/generate/{id}` */
+export interface TemplateGenerationState {
+  request_id: string
+  status: TemplateGenerationStatus
+  provider?: string | null
+  received_chars?: number
+  summary?: string | null
+  /** Already normalised by the backend; present on `completed` */
+  config?: Record<string, unknown> | null
+  /** Human-readable reason; present on `failed` */
+  detail?: string | null
+}

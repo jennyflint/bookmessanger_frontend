@@ -3,7 +3,11 @@ import type {
   CustomTemplateDetails,
   CustomTemplateLimits,
   CustomTemplatePayload,
-  CustomTemplateResponse
+  CustomTemplateResponse,
+  TemplateGenerationPayload,
+  TemplateGenerationStarted,
+  TemplateGenerationState,
+  TemplateLlmOptions
 } from '@/types/templateBuilder'
 
 export const useTemplateService = (): {
@@ -13,7 +17,10 @@ export const useTemplateService = (): {
   getCustomTemplate: (id: number) => Promise<CustomTemplateDetails>,
   updateCustomTemplate: (id: number, payload: CustomTemplatePayload) => Promise<CustomTemplateResponse>,
   deleteCustomTemplate: (id: number) => Promise<void>,
-  getCustomTemplateLimits: () => Promise<CustomTemplateLimits>
+  getCustomTemplateLimits: () => Promise<CustomTemplateLimits>,
+  getLlmOptions: () => Promise<TemplateLlmOptions>,
+  generateTemplate: (payload: TemplateGenerationPayload) => Promise<TemplateGenerationStarted>,
+  getTemplateGeneration: (requestId: string) => Promise<TemplateGenerationState>
 } => {
   const api = useApi()
 
@@ -53,6 +60,21 @@ export const useTemplateService = (): {
     return api.get<CustomTemplateLimits>('/template/custom/limits')
   }
 
+  /** Providers, daily limit and prompt length for generating a template with an LLM */
+  const getLlmOptions = (): Promise<TemplateLlmOptions> => {
+    return api.get<TemplateLlmOptions>('/template/llm/options')
+  }
+
+  /** Starts a generation; the result arrives on the notification socket (or via getTemplateGeneration) */
+  const generateTemplate = (payload: TemplateGenerationPayload): Promise<TemplateGenerationStarted> => {
+    return api.post<TemplateGenerationStarted>('/template/llm/generate', { ...payload })
+  }
+
+  /** Latest state of a generation, for when the socket events were missed */
+  const getTemplateGeneration = (requestId: string): Promise<TemplateGenerationState> => {
+    return api.get<TemplateGenerationState>(`/template/llm/generate/${encodeURIComponent(requestId)}`)
+  }
+
   return {
     getTemplateList,
     getTemplateByValue,
@@ -61,5 +83,8 @@ export const useTemplateService = (): {
     updateCustomTemplate,
     deleteCustomTemplate,
     getCustomTemplateLimits,
+    getLlmOptions,
+    generateTemplate,
+    getTemplateGeneration,
   }
 }
