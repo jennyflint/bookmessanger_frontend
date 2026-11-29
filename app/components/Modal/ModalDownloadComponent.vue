@@ -90,7 +90,7 @@
                     {{ $t("download_modal.pdf_document") }}
                   </div>
                   <div class="text-xs text-slate-500">
-                    {{ $t("download_modal.for_reading_and_printing") }}
+                    {{ $t("download_modal.conversion_time", { time: 7 }) }}
                   </div>
                 </div>
               </button>
@@ -121,7 +121,7 @@
                     {{ $t("download_modal.epub_document") }}
                   </div>
                   <div class="text-xs text-slate-500">
-                    {{ $t("download_modal.for_ereaders") }}
+                    {{ $t("download_modal.conversion_time", { time: 5 }) }}
                   </div>
                 </div>
               </button>
