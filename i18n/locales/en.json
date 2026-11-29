@@ -9,6 +9,29 @@
     "cancel": "Cancel",
     "select": "Select",
     "try": "Attempt",
+    "beta": {
+        "button_hint": "The app is in development. Report a problem",
+        "button_label": "Found a bug?",
+        "title": "Beta version",
+        "description": "The app is under active development, so something may not work as expected. If you ran into a bug, tell us about it here.",
+        "message_label": "What went wrong?",
+        "message_placeholder": "What were you doing, what did you expect and what happened instead?",
+        "links_label": "Screenshot or video links (optional)",
+        "links_hint": "Upload the file to Google Drive, Imgur, YouTube or another service and paste a link that we can open.",
+        "link_number": "Link {number}",
+        "add_link": "Add another link",
+        "remove_link": "Remove link",
+        "send": "Send",
+        "sending": "Sending...",
+        "success_title": "Message sent",
+        "success": "Thank you! We have received your report.",
+        "errors": {
+            "message_too_short": "Describe the problem in at least {min} characters",
+            "invalid_link": "Enter a full link starting with http:// or https://",
+            "too_many": "Too many reports. Please try again later.",
+            "send": "Could not send the report. Please try again."
+        }
+    },
     "auth": {
         "login": {
             "description": "Sign in to turn books into dialogues",

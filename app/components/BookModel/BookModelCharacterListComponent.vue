@@ -1,5 +1,6 @@
 <template>
-  <div class="mb-3">
+  <!-- On phones the header shows this button -->
+  <div class="hidden md:block mb-3">
     <navigation-back-component />
   </div>
 
