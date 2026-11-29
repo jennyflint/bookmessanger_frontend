@@ -59,6 +59,8 @@ export type DownloadBookParams = {
   format: ExportBookFormat
   characters: object[]
   template: string
+  /** Include the narration after a line ("author_part") in the export */
+  show_author_text: boolean
 }
 
 /** An export of a book; its id stays numeric */

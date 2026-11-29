@@ -177,6 +177,11 @@
         "extended_mode": "Switch to advanced mode",
         "previous_downloads": "Previous downloads",
         "no_downloads_yet": "No files downloaded yet",
+        "settings": {
+            "title": "Settings",
+            "show_author_text": "Show author's text",
+            "show_author_text_hint": "Narration after a line, e.g. “Spatifablax muttered angrily.” Applies to PDF and EPUB."
+        },
         "errors": {
             "limit_reached": "You have reached the daily export limit. Please try again tomorrow.",
             "invalid_avatar": "Some character avatars cannot be used. Choose avatars from the list and try again.",

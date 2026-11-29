@@ -1,5 +1,5 @@
 <template>
-  <header v-if="userStore.isAuthenticated" class="app-header w-full bg-white dark:bg-slate-900 border-b border-comic-ink/20 px-6 py-3 sticky top-0 z-50 select-none">
+  <header v-if="userStore.isAuthenticated" class="app-header w-full bg-white dark:bg-slate-900 border-b border-comic-ink/20 px-6 py-3 sticky top-0 z-40 select-none">
     <div class="max-w-7xl mx-auto flex items-center justify-between">
       
       <div class="flex items-center">

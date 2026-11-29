@@ -191,6 +191,82 @@
               </button>
             </div>
 
+            <details
+              class="settings-accordion group mt-4 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden"
+            >
+              <summary
+                class="flex items-center justify-between px-3 py-2.5 cursor-pointer select-none list-none hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors"
+              >
+                <span class="flex items-center gap-2">
+                  <svg
+                    class="w-4 h-4 text-slate-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
+                    />
+                  </svg>
+                  <span
+                    class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                  >
+                    {{ $t("download_modal.settings.title") }}
+                  </span>
+                </span>
+                <svg
+                  class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 9l-7 7-7-7"
+                  />
+                </svg>
+              </summary>
+
+              <div class="px-3 pb-3 pt-1">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex flex-col">
+                    <span
+                      id="setting-show-author-text"
+                      class="text-sm font-medium text-slate-700 dark:text-slate-200"
+                    >
+                      {{ $t("download_modal.settings.show_author_text") }}
+                    </span>
+                    <span
+                      id="setting-show-author-text-hint"
+                      class="text-xs text-slate-500"
+                    >
+                      {{ $t("download_modal.settings.show_author_text_hint") }}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    :aria-checked="showAuthorText"
+                    aria-labelledby="setting-show-author-text"
+                    aria-describedby="setting-show-author-text-hint"
+                    class="relative inline-flex flex-shrink-0 mt-0.5 h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800"
+                    :class="showAuthorText ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-600'"
+                    @click="showAuthorText = !showAuthorText"
+                  >
+                    <span
+                      class="inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform"
+                      :class="showAuthorText ? 'translate-x-[18px]' : 'translate-x-0.5'"
+                    />
+                  </button>
+                </div>
+              </div>
+            </details>
+
             <div v-if="!props.templateName" class="mt-4 text-center flex-shrink-0">
               <NuxtLink
                 :to="localePath(`/book/model/${props.bookId}`)"
@@ -557,6 +633,8 @@ type Step = "format" | "theme";
 const step = ref<Step>("format");
 const selectedFormat = ref<ExportBookFormat | null>(null);
 const selectedTemplate = ref<string | null>(null);
+/** Export setting: keep the narration after a line ("author_part"), on by default */
+const showAuthorText = ref(true);
 
 const isStartingDownload = ref(false);
 
@@ -763,6 +841,7 @@ const executeDownload = async (): Promise<void> => {
         format: selectedFormat.value,
         characters: bookModelStore.getPreparedCharacters(),
         template: selectedTemplate.value,
+        show_author_text: showAuthorText.value,
       };
       await downloadService.downloadBookStart(props.bookId, params);
       emit("success");
@@ -792,6 +871,10 @@ const executeDownload = async (): Promise<void> => {
 .modal-fade-leave-to {
   opacity: 0;
   transform: scale(0.95);
+}
+
+.settings-accordion summary::-webkit-details-marker {
+  display: none;
 }
 
 .custom-scrollbar::-webkit-scrollbar {

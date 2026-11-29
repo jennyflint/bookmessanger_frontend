@@ -3,14 +3,14 @@
     <Transition name="modal-fade">
       <div
         v-if="isOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+        class="fixed inset-0 z-50 flex items-center justify-center px-2 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-8 lg:py-12 bg-slate-900/60 backdrop-blur-sm"
         @click.self="closeModal"
       >
         <div
           role="dialog"
           aria-modal="true"
           :aria-label="$t('template_builder.title')"
-          class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-6xl h-[94vh] sm:h-[90vh] flex flex-col overflow-hidden"
+          class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-6xl h-full flex flex-col overflow-hidden"
         >
           <!-- Header -->
           <div class="px-4 sm:px-6 py-3 border-b border-slate-100 dark:border-slate-700 flex flex-wrap items-center gap-3 flex-shrink-0">
