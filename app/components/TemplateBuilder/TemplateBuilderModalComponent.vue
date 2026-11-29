@@ -292,6 +292,7 @@
                     v-model="config.page.pattern"
                     :label="$t('template_builder.fields.pattern')"
                     :options="patternOptions"
+                    :columns="4"
                   />
                   <template-builder-color-field
                     v-if="config.page.pattern !== 'none'"
@@ -323,9 +324,19 @@
                   :max="32"
                   unit="px"
                 />
+                <template-builder-segmented-field
+                  v-model="config.bubble.padding"
+                  :label="$t('template_builder.fields.padding')"
+                  :options="bubblePaddingOptions"
+                />
+                <template-builder-segmented-field
+                  v-model="config.bubble.tail"
+                  :label="$t('template_builder.fields.tail')"
+                  :options="bubbleTailOptions"
+                />
                 <template-builder-range-field
                   v-model="config.bubble.tailRadius"
-                  :label="$t('template_builder.fields.tail_radius')"
+                  :label="$t(config.bubble.tail === 'tail' ? 'template_builder.fields.tail_radius_grouped' : 'template_builder.fields.tail_radius')"
                   :min="0"
                   :max="32"
                   unit="px"
@@ -356,6 +367,11 @@
                   unit="px"
                 />
                 <template-builder-toggle-field v-model="config.name.uppercase" :label="$t('template_builder.fields.uppercase')" />
+                <template-builder-segmented-field
+                  v-model="config.name.position"
+                  :label="$t('template_builder.fields.name_position')"
+                  :options="namePositionOptions"
+                />
                 <div>
                   <span class="block text-xs text-slate-600 dark:text-slate-400 mb-1.5">
                     {{ $t('template_builder.fields.name_colors') }}
@@ -399,6 +415,11 @@
               </template-builder-section>
 
               <template-builder-section :title="$t('template_builder.sections.system')">
+                <template-builder-segmented-field
+                  v-model="config.system.style"
+                  :label="$t('template_builder.fields.system_style')"
+                  :options="systemStyleOptions"
+                />
                 <template-builder-color-field v-model="config.system.background" :label="$t('template_builder.fields.background')" />
                 <template-builder-color-field v-model="config.system.text" :label="$t('template_builder.fields.text')" />
                 <template-builder-color-field v-model="config.system.border" :label="$t('template_builder.fields.border')" />
@@ -415,7 +436,12 @@
               <template-builder-section :title="$t('template_builder.sections.meta')">
                 <template-builder-color-field v-model="config.meta.leftText" :label="$t('template_builder.fields.meta_left')" />
                 <template-builder-color-field v-model="config.meta.rightText" :label="$t('template_builder.fields.meta_right')" />
-                <template-builder-toggle-field v-model="config.meta.dashed" :label="$t('template_builder.fields.dashed')" />
+                <template-builder-toggle-field v-model="config.meta.divider" :label="$t('template_builder.fields.divider')" />
+                <template-builder-toggle-field
+                  v-if="config.meta.divider"
+                  v-model="config.meta.dashed"
+                  :label="$t('template_builder.fields.dashed')"
+                />
               </template-builder-section>
 
               <template-builder-section :title="$t('template_builder.sections.avatar')">
@@ -616,6 +642,10 @@ const backgroundModeOptions = computed(() => toOptions(TEMPLATE_BUILDER_BACKGROU
 const gradientTypeOptions = computed(() => toOptions(TEMPLATE_BUILDER_GRADIENT_TYPES, 'template_builder.gradient.types'))
 const imageSizeOptions = computed(() => toOptions(TEMPLATE_BUILDER_IMAGE_SIZES, 'template_builder.image.sizes'))
 const patternOptions = computed(() => toOptions(TEMPLATE_BUILDER_PATTERNS, 'template_builder.patterns'))
+const bubblePaddingOptions = computed(() => toOptions(TEMPLATE_BUILDER_BUBBLE_PADDINGS, 'template_builder.paddings'))
+const bubbleTailOptions = computed(() => toOptions(TEMPLATE_BUILDER_BUBBLE_TAILS, 'template_builder.tails'))
+const namePositionOptions = computed(() => toOptions(TEMPLATE_BUILDER_NAME_POSITIONS, 'template_builder.name_positions'))
+const systemStyleOptions = computed(() => toOptions(TEMPLATE_BUILDER_SYSTEM_STYLES, 'template_builder.system_styles'))
 
 type GradientSwatch = (typeof TEMPLATE_BUILDER_GRADIENT_SWATCHES)[number]
 

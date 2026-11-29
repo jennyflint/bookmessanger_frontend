@@ -1,11 +1,15 @@
 import type {
   TemplateBuilderBackgroundMode,
+  TemplateBuilderBubblePadding,
+  TemplateBuilderBubbleTail,
   TemplateBuilderConfig,
   TemplateBuilderGradient,
   TemplateBuilderGradientType,
   TemplateBuilderImageSize,
+  TemplateBuilderNamePosition,
   TemplateBuilderPattern,
-  TemplateBuilderPresetId
+  TemplateBuilderPresetId,
+  TemplateBuilderSystemStyle
 } from '@/types/templateBuilder'
 
 /** Google Fonts with Cyrillic support: family -> CSS fallback stack */
@@ -28,7 +32,17 @@ export const TEMPLATE_BUILDER_FONTS: Record<string, string> = {
   'Ubuntu Mono': 'ui-monospace, monospace'
 }
 
-export const TEMPLATE_BUILDER_PATTERNS: TemplateBuilderPattern[] = ['none', 'dots', 'grid', 'lines']
+export const TEMPLATE_BUILDER_PATTERNS: TemplateBuilderPattern[] = [
+  'none', 'dots', 'grid', 'lines', 'diagonal', 'checks', 'doodles'
+]
+
+export const TEMPLATE_BUILDER_BUBBLE_PADDINGS: TemplateBuilderBubblePadding[] = ['compact', 'normal', 'roomy']
+
+export const TEMPLATE_BUILDER_BUBBLE_TAILS: TemplateBuilderBubbleTail[] = ['corner', 'tail']
+
+export const TEMPLATE_BUILDER_NAME_POSITIONS: TemplateBuilderNamePosition[] = ['above', 'inside']
+
+export const TEMPLATE_BUILDER_SYSTEM_STYLES: TemplateBuilderSystemStyle[] = ['card', 'compact']
 
 export const TEMPLATE_BUILDER_BACKGROUND_MODES: TemplateBuilderBackgroundMode[] = ['color', 'gradient', 'image']
 
@@ -78,12 +92,15 @@ const lightPreset: TemplateBuilderConfig = {
     radius: 20,
     tailRadius: 4,
     shadow: true,
+    padding: 'normal',
+    tail: 'corner',
     left: { background: '#ffffff', text: '#171717', border: '#ededed' },
     right: { background: '#171717', text: '#ffffff', border: '#171717' }
   },
   name: {
     fontSize: 11,
     uppercase: true,
+    position: 'above',
     colors: ['#4f46e5', '#0284c7', '#059669', '#d97706', '#db2777', '#7c3aed', '#475569']
   },
   system: {
@@ -91,9 +108,10 @@ const lightPreset: TemplateBuilderConfig = {
     text: '#525252',
     border: '#e4e4e7',
     italic: false,
-    radius: 12
+    radius: 12,
+    style: 'card'
   },
-  meta: { leftText: '#71717a', rightText: '#a1a1aa', dashed: true },
+  meta: { leftText: '#71717a', rightText: '#a1a1aa', dashed: true, divider: true },
   avatar: {
     size: 40,
     background: '#ffffff',
@@ -138,12 +156,15 @@ const darkPreset: TemplateBuilderConfig = {
     radius: 18,
     tailRadius: 5,
     shadow: false,
+    padding: 'normal',
+    tail: 'corner',
     left: { background: '#1e293b', text: '#e2e8f0', border: '#334155' },
     right: { background: '#4338ca', text: '#ffffff', border: '#4338ca' }
   },
   name: {
     fontSize: 13,
     uppercase: false,
+    position: 'above',
     colors: ['#a5b4fc', '#7dd3fc', '#6ee7b7', '#fcd34d', '#f9a8d4', '#c4b5fd', '#cbd5e1']
   },
   system: {
@@ -151,9 +172,10 @@ const darkPreset: TemplateBuilderConfig = {
     text: '#94a3b8',
     border: '#334155',
     italic: true,
-    radius: 14
+    radius: 14,
+    style: 'card'
   },
-  meta: { leftText: '#94a3b8', rightText: '#c7d2fe', dashed: true },
+  meta: { leftText: '#94a3b8', rightText: '#c7d2fe', dashed: true, divider: true },
   avatar: {
     size: 42,
     background: '#334155',
@@ -198,12 +220,15 @@ const warmPreset: TemplateBuilderConfig = {
     radius: 18,
     tailRadius: 5,
     shadow: false,
+    padding: 'normal',
+    tail: 'corner',
     left: { background: '#231a13', text: '#e3cfb4', border: '#3d2e22' },
     right: { background: '#34241a', text: '#f0dcc0', border: '#4a3526' }
   },
   name: {
     fontSize: 13,
     uppercase: false,
+    position: 'above',
     colors: ['#e8a76c', '#d9c07a', '#d98c7e', '#b5c08a', '#d4a0b4', '#c9b29a', '#e6c29a']
   },
   system: {
@@ -211,9 +236,10 @@ const warmPreset: TemplateBuilderConfig = {
     text: '#c2a98a',
     border: '#3d2e22',
     italic: true,
-    radius: 14
+    radius: 14,
+    style: 'card'
   },
-  meta: { leftText: '#a88f72', rightText: '#b89c7c', dashed: false },
+  meta: { leftText: '#a88f72', rightText: '#b89c7c', dashed: false, divider: true },
   avatar: {
     size: 42,
     background: '#47352a',
@@ -258,12 +284,15 @@ const cartoonPreset: TemplateBuilderConfig = {
     radius: 24,
     tailRadius: 6,
     shadow: true,
+    padding: 'normal',
+    tail: 'corner',
     left: { background: '#ffffff', text: '#2b2118', border: '#2b2118' },
     right: { background: '#ffd43b', text: '#2b2118', border: '#2b2118' }
   },
   name: {
     fontSize: 13,
     uppercase: true,
+    position: 'above',
     colors: ['#c92a2a', '#0b7285', '#b02000', '#4c00b0', '#a61e4d', '#085b2e', '#5f3dc4']
   },
   system: {
@@ -271,9 +300,10 @@ const cartoonPreset: TemplateBuilderConfig = {
     text: '#5c3d1e',
     border: '#2b2118',
     italic: false,
-    radius: 16
+    radius: 16,
+    style: 'card'
   },
-  meta: { leftText: '#7a6450', rightText: '#6b5300', dashed: true },
+  meta: { leftText: '#7a6450', rightText: '#6b5300', dashed: true, divider: true },
   avatar: {
     size: 44,
     background: '#ffec99',
@@ -422,6 +452,130 @@ const backgroundImageCss = (
     background-attachment: fixed;`
 }
 
+const diagonalImage = (patternColor: string): string =>
+  `repeating-linear-gradient(45deg, ${patternColor} 0 1px, transparent 1px 14px)`
+
+const checksImage = (patternColor: string): string =>
+  `conic-gradient(${patternColor} 25%, transparent 0 50%, ${patternColor} 0 75%, transparent 0)`
+
+/**
+ * Messenger-like wallpaper: small outline drawings in the pattern colour.
+ * An inline SVG, so the export loads nothing; the colour is a checked hex value.
+ */
+const doodlesImage = (patternColor: string): string =>
+  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' fill='none' stroke='${patternColor.replace('#', '%23')}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E`
+  + "%3Cpath d='M22 14l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z'/%3E"
+  + "%3Cpath d='M92 30c-7-4.5-10-8-10-11.5a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 3.5-3 7-10 11.5z'/%3E"
+  + "%3Ccircle cx='60' cy='62' r='6'/%3E%3Ccircle cx='122' cy='40' r='1.8'/%3E"
+  + "%3Cpath d='M100 78q5-7 10 0t10 0t10 0'/%3E"
+  + "%3Cpath d='M14 86h20a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H24l-6 5v-5h-4a4 4 0 0 1-4-4V90a4 4 0 0 1 4-4z'/%3E"
+  + "%3Cpath d='M118 116v10M113 121h10'/%3E"
+  + "%3Cpath d='M66 118a8 8 0 1 0 8 11 6.5 6.5 0 1 1-8-11z'/%3E%3C/svg%3E\")"
+
+/** Inner padding of a bubble: desktop, phones, small phones */
+const BUBBLE_PADDINGS: Record<TemplateBuilderBubblePadding, [string, string, string]> = {
+  compact: ['8px 12px', '7px 11px', '6px 10px'],
+  normal: ['14px 18px', '10px 14px', '9px 12px'],
+  roomy: ['18px 24px', '14px 18px', '12px 15px']
+}
+
+/**
+ * CSS of the options that change the default look. Placed at the end of the
+ * styles, so it overrides the base rules; empty for the default options.
+ */
+const optionsCss = (options: {
+  tail: boolean
+  tailRadius: number
+  leftBg: string
+  rightBg: string
+  nameInside: boolean
+  rightText: string
+  systemCompact: boolean
+  fontSize: number
+  gap: number
+  metaDivider: boolean
+}): string => {
+  const parts: string[] = []
+
+  if (options.tail) {
+    parts.push(`/* ===== Bubble tails: on the last reply of a group ===== */
+.left .bubble::before,
+.right .bubble::before {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    width: 8px;
+    height: 14px;
+}
+
+.left .bubble::before {
+    left: -7px;
+    background: ${options.leftBg};
+    clip-path: path('M8 0V14H0C4 12.5 7 8 8 0Z');
+}
+
+.right .bubble::before {
+    right: -7px;
+    background: ${options.rightBg};
+    clip-path: path('M0 0V14H8C4 12.5 1 8 0 0Z');
+}
+
+.msg.group-next .bubble::before { display: none; }
+.msg.group-next.left .bubble { border-bottom-left-radius: ${options.tailRadius}px; }
+.msg.group-next.right .bubble { border-bottom-right-radius: ${options.tailRadius}px; }`)
+  }
+
+  if (options.nameInside) {
+    parts.push(`/* ===== Names inside the bubbles ===== */
+.bubble > .name,
+.msg.long .bubble > .name {
+    display: block;
+    margin: 0 0 4px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+}
+
+.right .bubble > .name { color: ${options.rightText}; }`)
+  }
+
+  if (options.systemCompact) {
+    parts.push(`/* ===== Compact narration ===== */
+.system {
+    width: fit-content;
+    font-size: ${Math.max(12, options.fontSize - 4)}px;
+    font-weight: 500;
+    letter-spacing: 0;
+    padding: 6px 14px;
+    margin: ${Math.round(options.gap * 1.25)}px auto;
+}
+
+@media (max-width: 600px) {
+    .system {
+        font-size: ${Math.max(12, options.fontSize - 5)}px;
+        padding: 5px 12px;
+        margin: ${options.gap}px auto;
+    }
+}
+
+@media (max-width: 360px) {
+    .system { padding: 5px 10px; }
+}`)
+  }
+
+  if (!options.metaDivider) {
+    parts.push(`/* ===== Remarks without a divider ===== */
+.left .meta,
+.right .meta {
+    border-top: 0;
+    margin-top: 4px;
+    padding-top: 0;
+}`)
+  }
+
+  return parts.join('\n\n')
+}
+
 /** Pattern layers only, without size; shared by the plain and the gradient background */
 const patternLayer = (pattern: TemplateBuilderPattern, patternColor: string): { image: string; size: string } | null => {
   switch (pattern) {
@@ -434,6 +588,12 @@ const patternLayer = (pattern: TemplateBuilderPattern, patternColor: string): { 
     }
   case 'lines':
     return { image: `linear-gradient(${patternColor} 1px, transparent 1px)`, size: '100% 32px' }
+  case 'diagonal':
+    return { image: diagonalImage(patternColor), size: 'auto' }
+  case 'checks':
+    return { image: checksImage(patternColor), size: '36px 36px' }
+  case 'doodles':
+    return { image: doodlesImage(patternColor), size: '140px 140px' }
   default:
     return null
   }
@@ -468,6 +628,14 @@ const patternCss = (pattern: TemplateBuilderPattern, patternColor: string): stri
   case 'lines':
     return `background-image: linear-gradient(${patternColor} 1px, transparent 1px);
     background-size: 100% 32px;`
+  case 'diagonal':
+    return `background-image: ${diagonalImage(patternColor)};`
+  case 'checks':
+    return `background-image: ${checksImage(patternColor)};
+    background-size: 36px 36px;`
+  case 'doodles':
+    return `background-image: ${doodlesImage(patternColor)};
+    background-size: 140px 140px;`
   default:
     return ''
   }
@@ -517,6 +685,10 @@ export const buildTemplateHtml = (config: TemplateBuilderConfig): string => {
   const lineHeight = num(bubble.lineHeight, 1.2, 2.2, 1.6)
   const radius = num(bubble.radius, 0, 32, 20)
   const tail = num(bubble.tailRadius, 0, 32, 4)
+  const tailShape = bubble.tail === 'tail'
+  // With a drawn tail the corner under it is square, so the two join up
+  const tailCorner = tailShape ? 0 : tail
+  const padding = BUBBLE_PADDINGS[TEMPLATE_BUILDER_BUBBLE_PADDINGS.includes(bubble.padding) ? bubble.padding : 'normal']
   const leftBg = color(bubble.left.background, fallback.bubble.left.background)
   const leftText = color(bubble.left.text, fallback.bubble.left.text)
   const leftBorder = color(bubble.left.border, fallback.bubble.left.border)
@@ -552,6 +724,21 @@ export const buildTemplateHtml = (config: TemplateBuilderConfig): string => {
   const reactionBg = color(reactions.background, fallback.reactions.background)
   const reactionBorder = color(reactions.border, fallback.reactions.border)
   const reactionEmojis = cleanList(reactions.emojis, fallback.reactions.emojis, 8)
+
+  const nameInside = name.position === 'inside'
+
+  const extraCss = optionsCss({
+    tail: tailShape,
+    tailRadius: tail,
+    leftBg,
+    rightBg,
+    nameInside,
+    rightText,
+    systemCompact: system.style === 'compact',
+    fontSize,
+    gap,
+    metaDivider: Boolean(meta.divider)
+  })
 
   const dark = isDarkColor(pageBg)
 
@@ -634,7 +821,7 @@ body {
 
 .bubble {
     position: relative;
-    padding: 14px 18px;
+    padding: ${padding[0]};
     font-size: ${fontSize}px;
     line-height: ${lineHeight};
     word-wrap: break-word;
@@ -647,7 +834,7 @@ body {
     background: ${leftBg};
     color: ${leftText};
     border: 1px solid ${leftBorder};
-    border-radius: ${radius}px ${radius}px ${radius}px ${tail}px;
+    border-radius: ${radius}px ${radius}px ${radius}px ${tailCorner}px;
     ${leftShadow}
 }
 
@@ -655,7 +842,7 @@ body {
     background: ${rightBg};
     color: ${rightText};
     border: 1px solid ${rightBorder};
-    border-radius: ${radius}px ${radius}px ${tail}px ${radius}px;
+    border-radius: ${radius}px ${radius}px ${tailCorner}px ${radius}px;
     ${rightShadow}
 }
 
@@ -793,7 +980,7 @@ body {
 
     .bubble {
         font-size: ${Math.max(13, fontSize - 2)}px;
-        padding: 10px 14px;
+        padding: ${padding[1]};
     }
 
     .system {
@@ -829,7 +1016,7 @@ body {
 
     .bubble {
         font-size: ${Math.max(13, fontSize - 3)}px;
-        padding: 9px 12px;
+        padding: ${padding[2]};
     }
 
     .system {
@@ -920,6 +1107,9 @@ body {
     .system { max-width: 96%; }
 }
 
+/* ===== Room for the reaction pill that hangs below a bubble ===== */
+.msg.has-reactions { margin-bottom: ${Math.max(gap, 26)}px; }
+
 /* ===== Consecutive replies of one character: one name, one avatar ===== */
 .msg.group-next { margin-bottom: 10px; }
 .msg.group-prev { margin-top: 10px; }
@@ -929,6 +1119,7 @@ body {
     visibility: hidden;
     height: 0;
 }
+${extraCss}
 </style>
 </head>
 
@@ -948,6 +1139,7 @@ const REACTION_CHANCE = ${reactionChance};
 const NAME_COLORS = ${jsLiteral(nameColors)};
 const AVATAR_ICONS = ${jsLiteral(avatarEmojis)};
 const REACTION_EMOJIS = ${jsLiteral(reactionEmojis)};
+const NAME_INSIDE = ${nameInside};
 
 const charMap = new Map(data.characters.map(c => [c.id, c]));
 
@@ -1027,14 +1219,20 @@ function createMessage({ text, name, isRight, color, metaText, authorId, avatarU
     const reactions = getRandomReactions();
     if (reactions) {
         bubble.appendChild(reactions);
+        div.classList.add("has-reactions");
     }
 
     const nameDiv = document.createElement("div");
     nameDiv.className = "name";
     nameDiv.textContent = name;
-    nameDiv.style.color = color;
+    // Inside a right bubble the name takes the bubble's text colour
+    if (!(NAME_INSIDE && isRight)) nameDiv.style.color = color;
 
-    col.appendChild(nameDiv);
+    if (NAME_INSIDE) {
+        bubble.insertBefore(nameDiv, textDiv);
+    } else {
+        col.appendChild(nameDiv);
+    }
     col.appendChild(bubble);
 
     if (isRight) {

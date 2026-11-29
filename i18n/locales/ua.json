@@ -519,13 +519,39 @@
             "fallback_emojis": "Емодзі замість аватара",
             "reactions_enabled": "Показувати реакції",
             "reaction_chance": "Частка повідомлень з реакціями",
-            "reaction_emojis": "Емодзі реакцій"
+            "reaction_emojis": "Емодзі реакцій",
+            "padding": "Внутрішній відступ",
+            "tail": "Хвостик",
+            "tail_radius_grouped": "Кут між репліками підряд",
+            "name_position": "Де ім'я",
+            "system_style": "Стиль",
+            "divider": "Лінія над ремаркою"
         },
         "patterns": {
             "none": "Немає",
             "dots": "Крапки",
             "grid": "Сітка",
-            "lines": "Лінії"
+            "lines": "Лінії",
+            "diagonal": "Діагональ",
+            "checks": "Клітинка",
+            "doodles": "Малюнки"
+        },
+        "paddings": {
+            "compact": "Щільно",
+            "normal": "Звичайно",
+            "roomy": "Просторо"
+        },
+        "tails": {
+            "corner": "Кут",
+            "tail": "Хвостик"
+        },
+        "name_positions": {
+            "above": "Над повідомленням",
+            "inside": "Усередині"
+        },
+        "system_styles": {
+            "card": "Картка",
+            "compact": "Компактно"
         },
         "hints": {
             "background_color": "Він же — основа під градієнтом чи картинкою і фон під іменами персонажів",

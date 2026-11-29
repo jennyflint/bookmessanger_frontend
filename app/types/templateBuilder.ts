@@ -1,4 +1,16 @@
-export type TemplateBuilderPattern = 'none' | 'dots' | 'grid' | 'lines'
+export type TemplateBuilderPattern = 'none' | 'dots' | 'grid' | 'lines' | 'diagonal' | 'checks' | 'doodles'
+
+/** Inner space of a bubble */
+export type TemplateBuilderBubblePadding = 'compact' | 'normal' | 'roomy'
+
+/** `corner`: the corner next to the speaker gets `tailRadius`; `tail`: a drawn messenger tail */
+export type TemplateBuilderBubbleTail = 'corner' | 'tail'
+
+/** Character name above the bubble or inside it, as in messengers */
+export type TemplateBuilderNamePosition = 'above' | 'inside'
+
+/** Narration: a large card or a small centered note */
+export type TemplateBuilderSystemStyle = 'card' | 'compact'
 
 export type TemplateBuilderImageSize = 'cover' | 'contain' | 'tile'
 
@@ -47,12 +59,15 @@ export interface TemplateBuilderConfig {
     radius: number
     tailRadius: number
     shadow: boolean
+    padding: TemplateBuilderBubblePadding
+    tail: TemplateBuilderBubbleTail
     left: { background: string; text: string; border: string }
     right: { background: string; text: string; border: string }
   }
   name: {
     fontSize: number
     uppercase: boolean
+    position: TemplateBuilderNamePosition
     colors: string[]
   }
   system: {
@@ -61,11 +76,14 @@ export interface TemplateBuilderConfig {
     border: string
     italic: boolean
     radius: number
+    style: TemplateBuilderSystemStyle
   }
   meta: {
     leftText: string
     rightText: string
     dashed: boolean
+    /** Line between the reply and the remark */
+    divider: boolean
   }
   avatar: {
     size: number

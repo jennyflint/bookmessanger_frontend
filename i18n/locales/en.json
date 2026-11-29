@@ -518,13 +518,22 @@
             "fallback_emojis": "Emoji instead of an avatar",
             "reactions_enabled": "Show reactions",
             "reaction_chance": "Share of messages with reactions",
-            "reaction_emojis": "Reaction emoji"
+            "reaction_emojis": "Reaction emoji",
+            "padding": "Inner space",
+            "tail": "Tail",
+            "tail_radius_grouped": "Corner between replies in a row",
+            "name_position": "Name position",
+            "system_style": "Style",
+            "divider": "Divider above the remark"
         },
         "patterns": {
             "none": "None",
             "dots": "Dots",
             "grid": "Grid",
-            "lines": "Lines"
+            "lines": "Lines",
+            "diagonal": "Diagonal",
+            "checks": "Checks",
+            "doodles": "Doodles"
         },
         "hints": {
             "background_color": "Also the base under the gradient or picture and the background behind character names",
@@ -752,6 +761,23 @@
                     "text": "And duct tape. The main thing is, we have duct tape."
                 }
             ]
+        },
+        "paddings": {
+            "compact": "Compact",
+            "normal": "Normal",
+            "roomy": "Roomy"
+        },
+        "tails": {
+            "corner": "Corner",
+            "tail": "Tail"
+        },
+        "name_positions": {
+            "above": "Above",
+            "inside": "Inside"
+        },
+        "system_styles": {
+            "card": "Card",
+            "compact": "Compact"
         }
     }
 }

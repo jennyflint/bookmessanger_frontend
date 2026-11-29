@@ -5,7 +5,7 @@
     </span>
     <div
       class="grid gap-1"
-      :style="{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }"
+      :style="{ gridTemplateColumns: `repeat(${Math.min(options.length, columns ?? options.length)}, minmax(0, 1fr))` }"
     >
       <button
         v-for="option in options"
@@ -28,6 +28,8 @@
 defineProps<{
   label?: string
   options: { value: T; label: string }[]
+  /** Buttons per row; the rest wrap. All in one row by default */
+  columns?: number
 }>()
 
 const model = defineModel<T>({ required: true })
