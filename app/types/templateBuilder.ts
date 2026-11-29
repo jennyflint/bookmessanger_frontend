@@ -1,4 +1,4 @@
-export type TemplateBuilderPattern = 'none' | 'dots' | 'grid' | 'lines' | 'diagonal' | 'checks' | 'doodles'
+export type TemplateBuilderPattern = 'none' | 'dots' | 'grid' | 'lines' | 'diagonal' | 'checks' | 'doodles' | 'custom'
 
 /** Inner space of a bubble */
 export type TemplateBuilderBubblePadding = 'compact' | 'normal' | 'roomy'
@@ -40,6 +40,8 @@ export interface TemplateBuilderConfig {
     gradient: TemplateBuilderGradient
     pattern: TemplateBuilderPattern
     patternColor: string
+    /** Shapes of a wallpaper drawn by the AI generator (an SVG fragment for a 160x160 tile), '' when there is none */
+    patternSvg: string
     /** Data URL of the user's picture, '' when there is none. Embedded in the HTML, so the export needs no hosting */
     backgroundImage: string
     backgroundImageSize: TemplateBuilderImageSize

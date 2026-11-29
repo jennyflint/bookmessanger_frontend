@@ -557,7 +557,8 @@
             "lines": "Лінії",
             "diagonal": "Діагональ",
             "checks": "Клітинка",
-            "doodles": "Малюнки"
+            "doodles": "Малюнки",
+            "custom": "ШІ-малюнок"
         },
         "paddings": {
             "compact": "Щільно",

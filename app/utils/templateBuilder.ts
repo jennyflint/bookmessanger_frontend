@@ -33,7 +33,7 @@ export const TEMPLATE_BUILDER_FONTS: Record<string, string> = {
 }
 
 export const TEMPLATE_BUILDER_PATTERNS: TemplateBuilderPattern[] = [
-  'none', 'dots', 'grid', 'lines', 'diagonal', 'checks', 'doodles'
+  'none', 'dots', 'grid', 'lines', 'diagonal', 'checks', 'doodles', 'custom'
 ]
 
 export const TEMPLATE_BUILDER_BUBBLE_PADDINGS: TemplateBuilderBubblePadding[] = ['compact', 'normal', 'roomy']
@@ -78,6 +78,7 @@ const lightPreset: TemplateBuilderConfig = {
     },
     pattern: 'dots',
     patternColor: '#e5e5e5',
+    patternSvg: '',
     backgroundImage: '',
     backgroundImageSize: 'cover',
     backgroundOverlay: 0,
@@ -142,6 +143,7 @@ const darkPreset: TemplateBuilderConfig = {
     },
     pattern: 'none',
     patternColor: '#1e293b',
+    patternSvg: '',
     backgroundImage: '',
     backgroundImageSize: 'cover',
     backgroundOverlay: 0,
@@ -206,6 +208,7 @@ const warmPreset: TemplateBuilderConfig = {
     },
     pattern: 'none',
     patternColor: '#231a13',
+    patternSvg: '',
     backgroundImage: '',
     backgroundImageSize: 'cover',
     backgroundOverlay: 0,
@@ -270,6 +273,7 @@ const cartoonPreset: TemplateBuilderConfig = {
     },
     pattern: 'grid',
     patternColor: '#f5e6a8',
+    patternSvg: '',
     backgroundImage: '',
     backgroundImageSize: 'cover',
     backgroundOverlay: 0,
@@ -472,6 +476,105 @@ const doodlesImage = (patternColor: string): string =>
   + "%3Cpath d='M118 116v10M113 121h10'/%3E"
   + "%3Cpath d='M66 118a8 8 0 1 0 8 11 6.5 6.5 0 1 1-8-11z'/%3E%3C/svg%3E\")"
 
+/**
+ * A wallpaper drawn by the AI generator: an SVG fragment for a 160x160 tile, kept
+ * only as simple outline shapes with geometry attributes. It is shown as a CSS
+ * background image (which never runs scripts or loads anything) and is rebuilt
+ * from the parsed shapes, so nothing else from the input survives.
+ */
+const PATTERN_TILE = 160
+const PATTERN_SVG_MAX_INPUT = 8000
+const PATTERN_SVG_MAX_OUTPUT = 12000
+const PATTERN_SVG_MAX_SHAPES = 80
+const PATTERN_SVG_MAX_DEPTH = 3
+const PATTERN_SVG_SHAPES = ['path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon']
+const PATTERN_SVG_ATTRIBUTES = [
+  'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height', 'x1', 'y1', 'x2', 'y2', 'points', 'transform'
+]
+const SVG_TAG = /<[ \t\n\r]*(\/?)[ \t\n\r]*([a-zA-Z]+)((?:[ \t\n\r]+[a-zA-Z][a-zA-Z0-9:-]*[ \t\n\r]*=[ \t\n\r]*(?:"[^"<>]*"|'[^'<>]*'))*)[ \t\n\r]*(\/?)[ \t\n\r]*>/g
+const SVG_ATTRIBUTE = /([a-zA-Z][a-zA-Z0-9:-]*)[ \t\n\r]*=[ \t\n\r]*(?:"([^"<>]*)"|'([^'<>]*)')/g
+const SVG_VALUE = /^[-+0-9a-zA-Z., \t\n\r()]{1,2000}$/
+const SVG_SPACE = /[ \t\n\r]+/g
+
+const svgAttributes = (text: string): string => {
+  let result = ''
+  const seen = new Set<string>()
+  for (const match of text.matchAll(SVG_ATTRIBUTE)) {
+    const name = match[1] as string
+    const raw = match[2] ?? match[3] ?? ''
+    if (!PATTERN_SVG_ATTRIBUTES.includes(name) || seen.has(name) || !SVG_VALUE.test(raw)) {
+      continue
+    }
+    const value = raw.replace(SVG_SPACE, ' ').trim()
+    if (!value) {
+      continue
+    }
+    seen.add(name)
+    result += ` ${name}='${value}'`
+  }
+  return result
+}
+
+/** The shapes of an AI-drawn wallpaper, or '' when the input is not just simple shapes */
+export const sanitizeTemplatePatternSvg = (value: unknown): string => {
+  if (typeof value !== 'string' || value.length > PATTERN_SVG_MAX_INPUT) {
+    return ''
+  }
+  const parts: string[] = []
+  let depth = 0
+  let shapes = 0
+  let position = 0
+  for (const match of value.matchAll(SVG_TAG)) {
+    if (value.slice(position, match.index).replace(SVG_SPACE, '')) {
+      return ''
+    }
+    position = match.index + match[0].length
+    const [, closing, tag, attributes = '', selfClosing] = match as unknown as [string, string, string, string, string]
+    if (tag === 'svg') {
+      continue
+    }
+    if (tag === 'g') {
+      if (closing) {
+        if (depth > 0) {
+          parts.push('</g>')
+          depth -= 1
+        }
+      } else if (!selfClosing) {
+        if (depth >= PATTERN_SVG_MAX_DEPTH) {
+          return ''
+        }
+        parts.push(`<g${svgAttributes(attributes)}>`)
+        depth += 1
+      }
+      continue
+    }
+    if (!PATTERN_SVG_SHAPES.includes(tag)) {
+      return ''
+    }
+    if (closing) {
+      continue
+    }
+    shapes += 1
+    if (shapes > PATTERN_SVG_MAX_SHAPES) {
+      return ''
+    }
+    parts.push(`<${tag}${svgAttributes(attributes)}/>`)
+  }
+  if (value.slice(position).replace(SVG_SPACE, '')) {
+    return ''
+  }
+  parts.push('</g>'.repeat(depth))
+  const result = parts.join('')
+  return shapes && result.length <= PATTERN_SVG_MAX_OUTPUT ? result : ''
+}
+
+const customImage = (patternColor: string, shapes: string): string => {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${PATTERN_TILE}' height='${PATTERN_TILE}' `
+    + `viewBox='0 0 ${PATTERN_TILE} ${PATTERN_TILE}' fill='none' stroke='${patternColor}' stroke-width='1.5' `
+    + `stroke-linecap='round' stroke-linejoin='round'>${shapes}</svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+}
+
 /** Inner padding of a bubble: desktop, phones, small phones */
 const BUBBLE_PADDINGS: Record<TemplateBuilderBubblePadding, [string, string, string]> = {
   compact: ['8px 12px', '7px 11px', '6px 10px'],
@@ -577,7 +680,11 @@ const optionsCss = (options: {
 }
 
 /** Pattern layers only, without size; shared by the plain and the gradient background */
-const patternLayer = (pattern: TemplateBuilderPattern, patternColor: string): { image: string; size: string } | null => {
+const patternLayer = (
+  pattern: TemplateBuilderPattern,
+  patternColor: string,
+  shapes: string
+): { image: string; size: string } | null => {
   switch (pattern) {
   case 'dots':
     return { image: `radial-gradient(circle at 1px 1px, ${patternColor} 1px, transparent 0)`, size: '24px 24px' }
@@ -594,6 +701,8 @@ const patternLayer = (pattern: TemplateBuilderPattern, patternColor: string): { 
     return { image: checksImage(patternColor), size: '36px 36px' }
   case 'doodles':
     return { image: doodlesImage(patternColor), size: '140px 140px' }
+  case 'custom':
+    return shapes ? { image: customImage(patternColor, shapes), size: `${PATTERN_TILE}px ${PATTERN_TILE}px` } : null
   default:
     return null
   }
@@ -603,8 +712,13 @@ const patternLayer = (pattern: TemplateBuilderPattern, patternColor: string): { 
  * The gradient is fixed to the screen like the picture, so a long chat does not
  * stretch it into one barely changing colour. A pattern, if any, lies on top of it.
  */
-const gradientBackgroundCss = (gradient: string, pattern: TemplateBuilderPattern, patternColor: string): string => {
-  const layer = patternLayer(pattern, patternColor)
+const gradientBackgroundCss = (
+  gradient: string,
+  pattern: TemplateBuilderPattern,
+  patternColor: string,
+  shapes: string
+): string => {
+  const layer = patternLayer(pattern, patternColor, shapes)
   const images = layer ? `${layer.image}, ${gradient}` : gradient
   const sizes = layer ? `${layer.size}, 100% 100%` : '100% 100%'
   const attachments = layer ? `${layer.size.split(',').map(() => 'scroll').join(', ')}, fixed` : 'fixed'
@@ -615,7 +729,7 @@ const gradientBackgroundCss = (gradient: string, pattern: TemplateBuilderPattern
     background-attachment: ${attachments};`
 }
 
-const patternCss = (pattern: TemplateBuilderPattern, patternColor: string): string => {
+const patternCss = (pattern: TemplateBuilderPattern, patternColor: string, shapes: string): string => {
   switch (pattern) {
   case 'dots':
     return `background-image: radial-gradient(circle at 1px 1px, ${patternColor} 1px, transparent 0);
@@ -636,6 +750,11 @@ const patternCss = (pattern: TemplateBuilderPattern, patternColor: string): stri
   case 'doodles':
     return `background-image: ${doodlesImage(patternColor)};
     background-size: 140px 140px;`
+  case 'custom':
+    return shapes
+      ? `background-image: ${customImage(patternColor, shapes)};
+    background-size: ${PATTERN_TILE}px ${PATTERN_TILE}px;`
+      : ''
   default:
     return ''
   }
@@ -663,6 +782,7 @@ export const buildTemplateHtml = (config: TemplateBuilderConfig): string => {
   const pageBg = color(page.background, fallback.page.background)
   const pageText = color(page.text, fallback.page.text)
   const patternColor = color(page.patternColor, fallback.page.patternColor)
+  const shapes = sanitizeTemplatePatternSvg(page.patternSvg)
   const backgroundImage = image(page.backgroundImage)
   const imageSize: TemplateBuilderImageSize = TEMPLATE_BUILDER_IMAGE_SIZES.includes(page.backgroundImageSize)
     ? page.backgroundImageSize
@@ -671,8 +791,8 @@ export const buildTemplateHtml = (config: TemplateBuilderConfig): string => {
   const pageBackgroundCss = page.backgroundMode === 'image' && backgroundImage
     ? backgroundImageCss(backgroundImage, imageSize, alpha(pageBg, overlay))
     : page.backgroundMode === 'gradient'
-      ? gradientBackgroundCss(gradientCss(page.gradient, pageBg), page.pattern, patternColor)
-      : patternCss(page.pattern, patternColor)
+      ? gradientBackgroundCss(gradientCss(page.gradient, pageBg), page.pattern, patternColor, shapes)
+      : patternCss(page.pattern, patternColor, shapes)
   const fontFamily = font(page.fontFamily)
   const fontStack = TEMPLATE_BUILDER_FONTS[fontFamily]
   const fontWeight = [400, 500, 600, 700].includes(page.fontWeight) ? page.fontWeight : 500
@@ -862,7 +982,7 @@ body {
 .system {
     text-align: center;
     font-size: ${Math.max(13, fontSize - 1)}px;
-    font-weight: 600;
+    font-weight: ${fontWeight};
     ${system.italic ? 'font-style: italic;' : ''}
     line-height: 1.5;
     color: ${systemText};

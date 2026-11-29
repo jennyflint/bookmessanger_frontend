@@ -641,7 +641,11 @@ const toOptions = <T extends string>(values: readonly T[], prefix: string): { va
 const backgroundModeOptions = computed(() => toOptions(TEMPLATE_BUILDER_BACKGROUND_MODES, 'template_builder.background_modes'))
 const gradientTypeOptions = computed(() => toOptions(TEMPLATE_BUILDER_GRADIENT_TYPES, 'template_builder.gradient.types'))
 const imageSizeOptions = computed(() => toOptions(TEMPLATE_BUILDER_IMAGE_SIZES, 'template_builder.image.sizes'))
-const patternOptions = computed(() => toOptions(TEMPLATE_BUILDER_PATTERNS, 'template_builder.patterns'))
+// The AI-drawn wallpaper cannot be made here, only kept or switched off
+const patternOptions = computed(() => toOptions(
+  TEMPLATE_BUILDER_PATTERNS.filter(value => value !== 'custom' || sanitizeTemplatePatternSvg(config.value.page.patternSvg)),
+  'template_builder.patterns'
+))
 const bubblePaddingOptions = computed(() => toOptions(TEMPLATE_BUILDER_BUBBLE_PADDINGS, 'template_builder.paddings'))
 const bubbleTailOptions = computed(() => toOptions(TEMPLATE_BUILDER_BUBBLE_TAILS, 'template_builder.tails'))
 const namePositionOptions = computed(() => toOptions(TEMPLATE_BUILDER_NAME_POSITIONS, 'template_builder.name_positions'))

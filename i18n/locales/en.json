@@ -556,7 +556,8 @@
             "lines": "Lines",
             "diagonal": "Diagonal",
             "checks": "Checks",
-            "doodles": "Doodles"
+            "doodles": "Doodles",
+            "custom": "AI drawing"
         },
         "hints": {
             "background_color": "Also the base under the gradient or picture and the background behind character names",
