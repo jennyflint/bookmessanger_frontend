@@ -10,4 +10,12 @@ definePageMeta({
   validate: (route) =>
     isBookId(route.params.id) || { statusCode: 404, statusMessage: BOOK_NOT_FOUND_MESSAGE }
 })
+
+const { t } = useI18n()
+const bookModelStore = useBookModelStore()
+
+// The book name once the model is loaded, a generic title until then
+useHead({
+  title: () => getBookTitle(bookModelStore.bookModel?.book_name) || t('page_titles.book_model')
+})
 </script>

@@ -5,4 +5,8 @@
   </div>
 </template>
 
-<script lang="ts" scoped></script>
+<script setup lang="ts">
+const { t } = useI18n()
+
+useHead({ title: () => t('page_titles.dashboard') })
+</script>

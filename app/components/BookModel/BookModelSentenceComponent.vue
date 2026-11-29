@@ -269,11 +269,7 @@ const tabs = computed<{ value: PreviewTab; label: string }[]>(() => [
 // The store outlives the component, so drop the template left from a previous visit
 templateStore.clearCurrentTemplate()
 
-// Real file name without its extension ("alisa.epub" -> "alisa")
-const bookTitle = computed(() => {
-  const fileName = bookModel.value?.book_name
-  return fileName ? fileName.replace(/\.[^./\\]+$/, '') : ''
-})
+const bookTitle = computed(() => getBookTitle(bookModel.value?.book_name))
 
 const processedTemplateCode = computed(() => {
   const code = templateStore.currentTemplateCode

@@ -229,6 +229,11 @@
         "select_to_preview": "Оберіть шаблон для книги",
         "standard": "Стандартні"
     },
+    "page_titles": {
+        "login": "Вхід",
+        "dashboard": "Мої книги",
+        "book_model": "Книга"
+    },
     "navigation": {
         "back": "Назад"
     },

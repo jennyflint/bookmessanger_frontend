@@ -229,6 +229,11 @@
         "select_to_preview": "Choose a template for the book",
         "standard": "Standard"
     },
+    "page_titles": {
+        "login": "Sign in",
+        "dashboard": "My books",
+        "book_model": "Book"
+    },
     "navigation": {
         "back": "Back"
     },
