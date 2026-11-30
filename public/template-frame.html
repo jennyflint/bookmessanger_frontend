@@ -29,6 +29,10 @@
   var host = window.parent;
   // Opened on its own: nothing to talk to
   if (!host || host === window) return;
+  // Never trust the CSP header alone: a URL like //x/template-frame.html gets this file
+  // from Nitro without its routeRules. Only a sandboxed page has the opaque origin 'null';
+  // with any other origin the HTML would run with access to the app cookies.
+  if (window.origin !== 'null') return;
 
   function send(type) {
     host.postMessage({ source: ID, type: type }, '*');
