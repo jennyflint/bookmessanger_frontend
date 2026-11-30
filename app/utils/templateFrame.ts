@@ -46,3 +46,27 @@ export const fillTemplateData = (code: string, data: unknown): string => {
   const json = toScriptSafeJson(data ?? {}, 2)
   return code.replace(/\{\{\s*json_data\s*\}\}/g, () => json)
 }
+
+/**
+ * Adds a note after the last line of the book. For previews only: never call it on HTML
+ * that is downloaded. Inline styles with `all: initial`, so any template keeps it readable.
+ */
+export const appendPreviewNote = (html: string, text: string): string => `${html}
+<script>
+(function () {
+  function addNote() {
+    var note = document.createElement('div');
+    note.setAttribute('role', 'note');
+    note.style.cssText = 'all: initial; display: block; box-sizing: border-box; clear: both;' +
+      'max-width: 600px; margin: 24px auto; padding: 12px 16px; border-radius: 12px;' +
+      'background: #f1f5f9; color: #475569; font: 14px/1.5 system-ui, sans-serif; text-align: center;';
+    note.textContent = ${toScriptSafeJson(text)};
+    // In a flex or grid body the note would become a column next to the book
+    var isBlock = getComputedStyle(document.body).display === 'block';
+    (isBlock ? document.body : document.documentElement).appendChild(note);
+  }
+  // After the template has rendered its lines
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addNote);
+  else addNote();
+})();
+</script>`

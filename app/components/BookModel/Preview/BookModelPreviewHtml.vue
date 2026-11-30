@@ -68,12 +68,13 @@ const props = defineProps<{
   isInitializing?: boolean
 }>()
 
+const { t } = useI18n()
 const templateStore = useTemplateStore()
 const bookModelStore = useBookModelStore()
 const processedTemplateCode = computed(() => {
   const code = templateStore.currentTemplateCode
   if (!code) return ''
-  return fillTemplateData(code, bookModelStore.bookModel)
+  return appendPreviewNote(fillTemplateData(code, bookModelStore.bookModel), t('template.partial_preview'))
 })
 
 const frame = ref<HTMLIFrameElement | null>(null)

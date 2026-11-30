@@ -251,6 +251,7 @@
         "loading": "Loading template...",
         "generating_preview": "Generating preview...",
         "select_to_preview": "Choose a template for the book",
+        "partial_preview": "The book is not shown in full here. This is done for optimization.",
         "standard": "Standard"
     },
     "page_titles": {
