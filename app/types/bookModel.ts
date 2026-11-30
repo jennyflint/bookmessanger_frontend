@@ -6,9 +6,13 @@ export interface SentenceModel {
   characters: string[];
   author_id: number | null;
 }
+export type CharacterGender = 'MASC' | 'FEM' | 'NEUT' | 'NONE';
+
 export interface CharacterModel {
   id: number;
   name: string;
+  /** Missing in book models parsed before genders were stored */
+  gender?: CharacterGender;
   names: string[];
   avatar: string | null;
   full_name: string | null;

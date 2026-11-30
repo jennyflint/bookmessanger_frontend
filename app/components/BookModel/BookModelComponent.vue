@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 import type { BookModel } from "~/types/bookModel";
-import type { AvatarItems } from "~/types/avatar";
+import type { StockAvatar } from "~/types/avatar";
 
 const route = useRoute();
 // The page has already checked that this is a UUID (definePageMeta validate)
@@ -72,9 +72,9 @@ const loadFailed = computed(() => {
 const {
   data: avatarResponse,
   pending: isAvatarPending,
-} = await useAsyncData<AvatarItems>(
+} = await useAsyncData<StockAvatar[]>(
   "avatar-list",
-  () => avatarService.getAvatarList(100),
+  () => avatarService.getAvatarListByGender(100),
   { lazy: true }
 );
 
@@ -83,9 +83,7 @@ watch(
   (newData) => {
     if (newData) {
       bookModelStore.setBookModel(newData);
-      if (bookModelStore.availableAvatars) {
-        bookModelStore.assignAvatarsToCharacters();
-      }
+      bookModelStore.assignAvatarsToCharacters();
     }
   },
   { immediate: true }
@@ -94,7 +92,7 @@ watch(
 watch(
   avatarResponse,
   (newData) => {
-    if (newData && newData.items) {
+    if (newData) {
       bookModelStore.setAvailableAvatars(newData);
       if (bookModelStore.bookModel) {
         bookModelStore.assignAvatarsToCharacters();

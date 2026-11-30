@@ -1,8 +1,7 @@
-import type { AvatarItems } from '@/types/avatar'
 import type { BookId, DownloadBookParams, DownloadBook } from '~/types/book'
 import type { DownloadListSortField, PaginatedResponse, RequestParams } from '~/types/api'
 export const useDownloadService = (): {
-  downloadBookStart: (bookId: BookId, params: DownloadBookParams) => Promise<AvatarItems>
+  downloadBookStart: (bookId: BookId, params: DownloadBookParams) => Promise<void>
   getDownloadBookList: (
     bookId: BookId,
     params?: RequestParams<DownloadListSortField>
@@ -15,9 +14,8 @@ export const useDownloadService = (): {
   const downloadBookStart = async (
     bookId: BookId,
     params: DownloadBookParams
-  ): Promise<AvatarItems> => {
-    const response = await api.post<AvatarItems>(`/book/convert/${encodeURIComponent(bookId)}`, params)
-    return response || {}
+  ): Promise<void> => {
+    await api.post(`/book/convert/${encodeURIComponent(bookId)}`, params)
   }
 
   const getDownloadBookList = async (

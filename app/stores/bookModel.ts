@@ -1,9 +1,10 @@
 import type { BookModel, CharacterModel } from "~/types/bookModel";
-import type { AvatarItems } from "~/types/avatar";
+import type { StockAvatar } from "~/types/avatar";
 
 export const useBookModelStore = defineStore('bookModel', () => {
   const bookModel = ref<BookModel | null>(null)
-  const availableAvatars = ref<string[]>([])
+  const stockAvatars = ref<StockAvatar[]>([])
+  const availableAvatars = computed<string[]>(() => stockAvatars.value.map(avatar => avatar.url))
 
   const setBookModel = (data: BookModel): void => {
     bookModel.value = data
@@ -27,18 +28,18 @@ export const useBookModelStore = defineStore('bookModel', () => {
     return character ? character.avatar : null
   }
 
-  const setAvailableAvatars = (avatars: AvatarItems): void => {
-    availableAvatars.value = avatars.items
+  const setAvailableAvatars = (avatars: StockAvatar[]): void => {
+    stockAvatars.value = avatars
   }
 
   const assignAvatarsToCharacters = (): void => {
-    if (!bookModel.value || availableAvatars.value.length === 0) return
+    if (!bookModel.value || stockAvatars.value.length === 0) return
 
-    const avatars = availableAvatars.value;
-  
-    bookModel.value.characters.forEach((character, index) => {
-      character.avatar = avatars[index % avatars.length] ?? null;
-    });
+    const pickAvatar = createAvatarPicker(stockAvatars.value)
+
+    bookModel.value.characters.forEach((character) => {
+      character.avatar = pickAvatar(character.gender)
+    })
   }
 
   const getCharactersByAvatar = (avatarUrl: string): CharacterModel[] => {
@@ -47,16 +48,14 @@ export const useBookModelStore = defineStore('bookModel', () => {
   }
 
   /**
-   * Gives every character that uses `avatarUrl` a random stock avatar
-   * (or null when no stock avatars are loaded). Used after the user deletes
+   * Gives every character that uses `avatarUrl` a random stock avatar of its
+   * gender (or null when no stock avatars are loaded). Used after the user deletes
    * an uploaded avatar, whose URL stops working.
    */
   const replaceAvatarWithStock = (avatarUrl: string): void => {
-    const stock = availableAvatars.value
     getCharactersByAvatar(avatarUrl).forEach((character) => {
-      character.avatar = stock.length > 0
-        ? stock[Math.floor(Math.random() * stock.length)] ?? null
-        : null
+      const pool = getAvatarPool(stockAvatars.value, character.gender)
+      character.avatar = pool[Math.floor(Math.random() * pool.length)]?.url ?? null
     })
   }
 
@@ -78,11 +77,12 @@ export const useBookModelStore = defineStore('bookModel', () => {
 
   const clearBookModel = (): void => {
     bookModel.value = null
-    availableAvatars.value = []
+    stockAvatars.value = []
   }
 
   return {
     bookModel,
+    stockAvatars,
     availableAvatars,
     setBookModel,
     updateCharacterAvatar,

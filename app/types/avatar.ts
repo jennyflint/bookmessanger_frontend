@@ -1,5 +1,9 @@
-export interface AvatarItems {
-    items: string[];
+export type AvatarGender = 'MASC' | 'FEM' | 'NONE';
+
+/** A stock avatar (GET /avatar/list) */
+export interface StockAvatar {
+    gender: AvatarGender;
+    url: string;
 }
 
 /** An avatar uploaded by the current user (POST /avatar/upload, GET /avatar/my) */
