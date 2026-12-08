@@ -33,7 +33,7 @@
 
     <template #fallback>
       <!-- Same footprint as the switcher, so the layout doesn't jump on hydration -->
-      <div class="ml-3 sm:ml-0 inline-block h-[32px]w-[94px] rounded-md border border-comic-ink/20" aria-hidden="true" />
+      <div class="ml-3 sm:ml-0 inline-block h-[32px] w-[94px] rounded-md border border-comic-ink/20" aria-hidden="true" />
     </template>
   </ClientOnly>
 </template>

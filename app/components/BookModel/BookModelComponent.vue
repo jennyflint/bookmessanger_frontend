@@ -32,9 +32,12 @@ const bookModelService = useBookModelService();
 const avatarService = useAvatarService();
 const bookModelStore = useBookModelStore();
 
-// Reset on setup, not on unmount: switching locale remounts the page and the
-// old instance unmounts after the new one has already filled the store.
-bookModelStore.clearBookModel();
+// Switching locale remounts this page for the same book: the model already in the store
+// keeps the renamed characters and the chosen avatars. Any other book starts clean.
+// (The page clears the store when the user leaves the book, see pages/book/model/[id].vue.)
+if (!bookModelStore.hasBookModel(id.value)) {
+  bookModelStore.clearBookModel();
+}
 
 const {
   data: response,
@@ -81,8 +84,9 @@ const {
 watch(
   response,
   (newData) => {
-    if (newData) {
-      bookModelStore.setBookModel(newData);
+    // The same book is already loaded with the user's edits (e.g. after a locale switch)
+    if (newData && !bookModelStore.hasBookModel(id.value)) {
+      bookModelStore.setBookModel(newData, id.value);
       bookModelStore.assignAvatarsToCharacters();
     }
   },

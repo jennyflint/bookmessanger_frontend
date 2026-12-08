@@ -112,15 +112,7 @@ export const useApi = (): ApiComposable => {
           })
         )
 
-        let fileName = 'unknown';
-        const disposition = response.headers.get('content-disposition');
-
-        if (disposition && disposition.includes('filename=')) {
-          const matches = disposition.match(/filename="?([^"]+)"?/);
-          if (matches && matches[1]) {
-            fileName = matches[1];
-          }
-        }
+        let fileName = getContentDispositionFileName(response.headers.get('content-disposition')) || 'unknown';
 
         if (!/\.[a-z0-9]+$/i.test(fileName)) {
           const contentType = response.headers.get('content-type') || '';
@@ -143,7 +135,7 @@ export const useApi = (): ApiComposable => {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        window.URL.revokeObjectURL(urlObj);
+        revokeObjectUrlLater(urlObj);
 
       } catch (error) {
         console.error('[API DOWNLOAD ERROR]', error);

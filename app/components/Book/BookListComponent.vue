@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import { toast } from "vue-sonner";
 import type { RequestParams } from "~/types/api";
 import type { BookDetailResponse } from "~/types/book";
 
@@ -84,29 +85,44 @@ const openDeleteConfirm = (book: BookDetailResponse): void => {
   isConfirmDeleteOpen.value = true;
 };
 
+const closeDeleteConfirm = (): void => {
+  isConfirmDeleteOpen.value = false;
+  bookToDelete.value = null;
+};
+
 const executeDelete = async (): Promise<void> => {
   if (!bookToDelete.value) return;
-  
+
   isDeleting.value = true;
   try {
     await bookService.deleteBook(bookToDelete.value.id)
+    closeDeleteConfirm();
     await refresh();
-    isConfirmDeleteOpen.value = false;
   } catch (err) {
     console.error("Failed to delete book:", err);
     if (getApiErrorStatus(err) === 404) {
       // Already deleted (e.g. in another tab): the list is just out of date
+      closeDeleteConfirm();
       await refresh();
-      isConfirmDeleteOpen.value = false;
+    } else {
+      // The modal stays open with the book, so "Delete" can simply be pressed again
+      toast.error(getApiErrorMessage(err) || $t("book.delete_error"));
     }
   } finally {
     isDeleting.value = false;
-    bookToDelete.value = null;
   }
 };
 
 const refresh = async (): Promise<void> => {
   await bookStore.fetchBooks(params.value);
+
+  // The page has become empty (its last book was deleted): show the last page that has books
+  const { offset = 0, limit } = params.value;
+  const total = meta.value?.total ?? 0;
+  if (!error.value && books.value.length === 0 && offset > 0 && total > 0 && limit) {
+    params.value.offset = Math.max(0, Math.floor((total - 1) / limit) * limit);
+    await bookStore.fetchBooks(params.value);
+  }
 };
 
 const nextPage = async (): Promise<void> => {

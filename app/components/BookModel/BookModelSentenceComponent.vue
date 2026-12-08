@@ -303,8 +303,11 @@ const copyToClipboard = async (): Promise<void> => {
 }
 
 const handleTemplateChange = async (): Promise<void> => {
-  if (!selectedTemplate.value) return
-  await templateStore.fetchTemplateByValue(selectedTemplate.value)
+  const value = selectedTemplate.value
+  if (!value) return
+  const isApplied = await templateStore.fetchTemplateByValue(value)
+  // Another template was chosen while this one was loading: that request owns the preview now
+  if (!isApplied || selectedTemplate.value !== value) return
 
   // A custom template deleted elsewhere: tell the user and fall back to a standard one
   if (templateStore.isTemplateNotFound) {

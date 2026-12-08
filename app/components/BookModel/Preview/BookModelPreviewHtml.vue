@@ -20,7 +20,7 @@
 
     <!-- 5xx or network error: say so and offer a retry, never a silent empty preview -->
     <div
-      v-else-if="!isFetching && templateStore.error && templateStore.currentTemplateValue"
+      v-else-if="!isFetching && templateStore.codeError && templateStore.currentTemplateValue"
       class="flex items-center justify-center h-full p-6 bg-slate-50 dark:bg-slate-900"
     >
       <load-error-component class="w-full max-w-md" @retry="retryTemplate" />
@@ -85,7 +85,8 @@ const frameVersion = ref(0)
 // Only after mounting: a host loaded before hydration would announce itself to nobody
 const frameSrc = computed(() => (isMounted.value ? templateFrameSrc(frameVersion.value) : undefined))
 
-const isFetching = computed(() => props.isInitializing || templateStore.isLoading)
+// Only the code of the shown template matters here, not a refresh of the template list
+const isFetching = computed(() => props.isInitializing || templateStore.isCodeLoading)
 const isLoaderVisible = computed(() =>
   isFetching.value || (Boolean(templateStore.currentTemplateCode) && !isFrameLoaded.value)
 )

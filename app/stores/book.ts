@@ -52,17 +52,21 @@ export const useBookStore = defineStore('bookStore', () => {
 
       const action = getLatestAction(book.actions, actionType)
       const nextErrorMessage = newStatus === 'failed' ? (errorMessage ?? action?.error_message ?? null) : null
-      
+      // The list picks the newest action by updated_at, and the other dates come from the
+      // server clock: never older than any of them, even when the client clock is behind
+      const newestKnown = Math.max(0, ...book.actions.map((item) => new Date(item.updated_at).getTime() || 0))
+      const updatedAt = new Date(Math.max(Date.now(), newestKnown + 1)).toISOString()
+
       if (action) {
         action.status = newStatus
-        action.updated_at = new Date().toISOString()
+        action.updated_at = updatedAt
         action.error_message = nextErrorMessage
       } else {
         book.actions.unshift({
           id: Date.now(),
           type: actionType,
           status: newStatus,
-          updated_at: new Date().toISOString(),
+          updated_at: updatedAt,
           error_message: nextErrorMessage
         })
       }

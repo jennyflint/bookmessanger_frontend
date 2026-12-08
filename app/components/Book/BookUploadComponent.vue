@@ -10,7 +10,7 @@
           : 'border-gray-300 dark:border-slate-600 hover:border-indigo-400 hover:bg-gray-50/50 dark:hover:bg-slate-700/30',
       ]"
       @dragenter.prevent="isDragging = true"
-      @dragleave.prevent="isDragging = false"
+      @dragleave.prevent="onDragLeave"
       @dragover.prevent
       @drop.prevent="handleDrop"
       @click="triggerFileInput"
@@ -71,7 +71,7 @@
           }}</span>
           {{ $t("upload.or_drag_and_drop") }}
         </div>
-        <p class="text-xs text-gray-500 dark:text-slate-400">{{ $t("upload.supported_formats", { formats: Array.from(ALLOWED_EXTENSIONS).join(', ') }) }}</p>
+        <p class="text-xs text-gray-500 dark:text-slate-400">{{ $t("upload.supported_formats", { limits: sizeLimitsLabel }) }}</p>
         <p class="text-xs font-bold text-red-500">{{ $t("upload.beta_description") }}</p>
       </div>
 
@@ -188,8 +188,23 @@ const parserMode = ref<ParserMode>("spacy");
 const llmProvider = ref<string | null>(null);
 
 const ALLOWED_EXTENSIONS = new Set(config.public.uploadBookFormats as string[]);
-// Checked before sending: the backend refuses bodies over 25 MB with a 413
-const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
+
+// "txt up to 2 MB; epub, fb2 up to 5 MB" — limits per format, checked before sending
+const sizeLimitsLabel = computed(() =>
+  groupBookSizeLimits(Array.from(ALLOWED_EXTENSIONS))
+    .map(({ formats, size }) => $t("upload.size_limit", { formats: formats.join(", "), size }))
+    .join("; ")
+);
+
+const fileTooLargeMessage = (extension: string): string =>
+  $t("upload.file_too_large", { format: extension, size: getBookMaxSizeMb(extension) });
+
+// dragleave also fires when the pointer moves onto a child of the drop zone
+const onDragLeave = (e: DragEvent): void => {
+  const zone = e.currentTarget as HTMLElement | null;
+  if (zone && e.relatedTarget instanceof Node && zone.contains(e.relatedTarget)) return;
+  isDragging.value = false;
+};
 
 const triggerFileInput = (): void => {
   if (!selectedFile.value && fileInput.value) {
@@ -217,21 +232,18 @@ const validateFile = (file: File | null): boolean => {
     return false;
   }
 
-  const extension = fileName.split(".").pop()?.toLowerCase();
+  const extension = getFileExtension(fileName);
 
-  if (!extension) {
-    return false;
-  }
-  if (!ALLOWED_EXTENSIONS.has(extension)) {
+  // A file without an extension is refused with the same message, never silently
+  if (!extension || !ALLOWED_EXTENSIONS.has(extension)) {
     error.value = $t("upload.invalid_file_format", {
       formats: Array.from(ALLOWED_EXTENSIONS).join(', ')
     });
     return false;
   }
 
-  if (file.size > MAX_FILE_SIZE) {
-    error.value = $t("upload.file_too_large");
-
+  if (file.size > getBookMaxSizeBytes(extension)) {
+    error.value = fileTooLargeMessage(extension);
     return false;
   }
 
@@ -258,6 +270,8 @@ const handleFileSelect = (e: Event): void => {
       selectedFile.value = file;
     }
   }
+  // Lets the same file be picked again (e.g. after a rejected one) and still fire "change"
+  target.value = "";
 };
 
 const removeFile = (): void => {
@@ -270,6 +284,7 @@ const removeFile = (): void => {
 
 const uploadBook = async (): Promise<void> => {
   if (!selectedFile.value) return;
+  const extension = getFileExtension(selectedFile.value.name);
 
   isUploading.value = true;
   error.value = "";
@@ -283,7 +298,7 @@ const uploadBook = async (): Promise<void> => {
   } catch (err) {
     const status = getApiErrorStatus(err);
     if (status === 413) {
-      error.value = $t("upload.file_too_large");
+      error.value = fileTooLargeMessage(extension);
     } else if (status === 429) {
       // Daily limit: the backend says when it resets. Never retried automatically.
       error.value = getApiErrorMessage(err) || $t("upload.limit_reached");

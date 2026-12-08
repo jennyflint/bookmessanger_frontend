@@ -64,6 +64,7 @@
         "actions": "Actions",
         "ready_to_download": "Files ready to download",
         "confirm_delete_message": "Are you sure you want to delete the book {name}?",
+        "delete_error": "Could not delete the book. Please try again.",
         "parse_error": "Parsing error: {error}"
     },
     "book_model": {
@@ -78,12 +79,13 @@
         "loading": "Loading...",
         "click_to_select_file": "Click to select a file",
         "or_drag_and_drop": "or drag and drop it here",
-        "supported_formats": "Supported: {formats} (up to 20 MB)",
+        "supported_formats": "Supported: {limits}",
+        "size_limit": "{formats} up to {size} MB",
         "add_new_book": "Add a new book",
         "task_description": "Convert to chat",
         "upload_file_to_convert": "Upload a file to convert it into an interactive chat",
         "invalid_file_format": "Invalid file format. Please upload {formats}.",
-        "file_too_large": "The file is too large. Maximum size: 20 MB.",
+        "file_too_large": "The file is too large. Maximum size for {format}: {size} MB.",
         "limit_reached": "You have reached the daily upload limit. Please try again tomorrow.",
         "upload_error": "An error occurred during upload. Please try again.",
         "beta_description": "This app is in beta, currently only books in Ukrainian and English are supported"
@@ -176,7 +178,8 @@
         "pending": "Pending",
         "processing": "Processing",
         "completed": "Done",
-        "failed": "Failed"
+        "failed": "Failed",
+        "removed": "Removed"
     },
     "buttons": {
         "delete": "Delete",

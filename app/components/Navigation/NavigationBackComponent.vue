@@ -20,7 +20,15 @@
 
 <script setup lang="ts">
 const router = useRouter()
+const localePath = useLocalePath()
+
+// Opened from a link or a new tab, there is no page of the app to go back to:
+// the book list instead of leaving the app (or doing nothing)
 const goBack = (): void => {
-  router.back()
+  if (router.options.history.state.back) {
+    router.back()
+    return
+  }
+  navigateTo(localePath('/dashboard'))
 }
 </script>

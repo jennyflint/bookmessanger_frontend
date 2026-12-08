@@ -12,23 +12,32 @@ export const useTemplateStore = defineStore('template', () => {
   const templates = ref<TemplateList[]>([])
   const currentTemplateCode = ref<string | null>(null)
   
-  const isLoading = ref<boolean>(false)
-  const error = ref<string | null>(null)
+  // The list and the template code load independently: one finishing must not hide
+  // the loader of the other, nor overwrite its error
+  const isListLoading = ref<boolean>(false)
+  const listError = ref<string | null>(null)
+  const isCodeLoading = ref<boolean>(false)
+  const codeError = ref<string | null>(null)
+  const isLoading = computed<boolean>(() => isListLoading.value || isCodeLoading.value)
+
+  /** Only the newest request may write its answer: an older, slower one is dropped */
+  let listRequest = 0
+  let codeRequest = 0
 
   const fetchTemplates = async (): Promise<void> => {
-    isLoading.value = true
-    error.value = null
+    const request = ++listRequest
+    isListLoading.value = true
+    listError.value = null
     try {
-      templates.value = await templateService.getTemplateList()
+      const list = await templateService.getTemplateList()
+      if (request === listRequest) templates.value = list
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        error.value = err.message || 'Cannot fetch template list'
-      } else {
-        error.value = 'Cannot fetch template list'
+      if (request === listRequest) {
+        listError.value = (err instanceof Error && err.message) || 'Cannot fetch template list'
       }
       console.error(err)
     } finally {
-      isLoading.value = false
+      if (request === listRequest) isListLoading.value = false
     }
   }
 
@@ -37,24 +46,30 @@ export const useTemplateStore = defineStore('template', () => {
   /** The last requested template does not exist (404), e.g. a deleted custom-{id} */
   const isTemplateNotFound = ref(false)
 
-  const fetchTemplateByValue = async (value: string): Promise<void> => {
-    isLoading.value = true
-    error.value = null
+  /**
+   * Loads the code of a template. Resolves to false when a newer request (or a clear)
+   * has replaced this one in the meantime: its answer was dropped.
+   */
+  const fetchTemplateByValue = async (value: string): Promise<boolean> => {
+    const request = ++codeRequest
+    isCodeLoading.value = true
+    codeError.value = null
     isTemplateNotFound.value = false
     currentTemplateValue.value = value
     try {
-      currentTemplateCode.value = await templateService.getTemplateByValue(value)
+      const code = await templateService.getTemplateByValue(value)
+      if (request !== codeRequest) return false
+      currentTemplateCode.value = code
+      return true
     } catch (err: unknown) {
+      console.error(err)
+      if (request !== codeRequest) return false
       currentTemplateCode.value = null
       isTemplateNotFound.value = getApiErrorStatus(err) === 404
-      if (err instanceof Error) {
-        error.value = err.message || `Cannot fetch template: ${value}`
-      } else {
-        error.value = `Cannot fetch template: ${value}`
-      }
-      console.error(err)
+      codeError.value = (err instanceof Error && err.message) || `Cannot fetch template: ${value}`
+      return true
     } finally {
-      isLoading.value = false
+      if (request === codeRequest) isCodeLoading.value = false
     }
   }
   const isSaving = ref<boolean>(false)
@@ -109,6 +124,10 @@ export const useTemplateStore = defineStore('template', () => {
   }
 
   const clearCurrentTemplate = (): void => {
+    // A request still on its way must not bring the template back
+    codeRequest += 1
+    isCodeLoading.value = false
+    codeError.value = null
     currentTemplateCode.value = null
     currentTemplateValue.value = null
     isTemplateNotFound.value = false
@@ -120,8 +139,11 @@ export const useTemplateStore = defineStore('template', () => {
     currentTemplateValue,
     isTemplateNotFound,
     isLoading,
+    isListLoading,
+    isCodeLoading,
     isSaving,
-    error,
+    listError,
+    codeError,
     customTemplates,
     standardTemplates,
     limits,

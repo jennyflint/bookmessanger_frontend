@@ -13,21 +13,35 @@ export const useDownloadStore = defineStore('downloadStore', () => {
   })
   const isLoading = ref<boolean>(false)
   const error = ref<string | null>(null)
+  /** Book the list belongs to: one store serves the export history of every book */
+  const listBookId = ref<BookId | null>(null)
+  /** Only the newest request may write its answer (another book, another page) */
+  let latestRequest = 0
+
   const fetchDownloadList = async (bookId: BookId, params?: RequestParams<DownloadListSortField>): Promise<void> => {
+    const request = ++latestRequest
+    // Never show (and act on) the exports of the previously opened book while loading
+    if (listBookId.value !== bookId) {
+      downloads.value = []
+      meta.value = { total: 0, limit: meta.value.limit, offset: 0 }
+      listBookId.value = bookId
+    }
     isLoading.value = true
     error.value = null
 
     try {
       const downloadService = useDownloadService()
       const response = await downloadService.getDownloadBookList(bookId, params)
+      if (request !== latestRequest) return
 
       downloads.value = response.data
       meta.value = response.meta
     } catch (err: unknown) {
+      if (request !== latestRequest) return
       error.value = (err as Error)?.message || 'Error fetching download list'
       console.error(error.value)
     } finally {
-      isLoading.value = false
+      if (request === latestRequest) isLoading.value = false
     }
   }
 

@@ -366,13 +366,14 @@ const confirmDelete = async (): Promise<void> => {
     finish();
     toast.success(t("select_avatar_modal.my.deleted"));
   } catch (err) {
-    const message = getApiErrorMessage(err);
     if (getApiErrorStatus(err) === 404) {
-      // Already deleted (e.g. in another tab): drop the stale entry anyway
+      // Already deleted (e.g. in another tab): the result the user wanted, not an error
       userAvatarsStore.removeLocal(avatar.id);
       finish();
+      toast.success(t("select_avatar_modal.my.deleted"));
+      return;
     }
-    toast.error(message ?? t("select_avatar_modal.my.errors.delete_failed"));
+    toast.error(getApiErrorMessage(err) ?? t("select_avatar_modal.my.errors.delete_failed"));
   }
 };
 </script>

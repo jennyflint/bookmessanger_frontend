@@ -184,6 +184,7 @@ const bookStore = useBookStore();
 const parserOptionsStore = useParserOptionsStore();
 const bookService = useBookService();
 const localePath = useLocalePath();
+const { locale } = useI18n();
 
 defineEmits<{
   'delete': [book: BookDetailResponse];
@@ -297,15 +298,7 @@ const executeReparse = async (): Promise<void> => {
   }
 };
 
-const formatDate = (dateString: string): string => {
-  return new Intl.DateTimeFormat("uk-UA", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(dateString));
-};
+const formatDate = (dateString: string): string => formatDateTime(dateString, locale.value);
 
 const getLatestActionStatus = (book: BookDetailResponse): string | null => {
   if (!book.actions || book.actions.length === 0) return null;
@@ -346,8 +339,8 @@ const getStatusLabel = (book: BookDetailResponse): string => {
 };
 
 const getStatusClass = (book: BookDetailResponse): string => {
-
-  const latestStatus = getLatestActionStatus(book);
+  // Same rule as the label: a book shown as "Done" is always green
+  const latestStatus = isShownAsCompleted(book) ? "completed" : getLatestActionStatus(book);
   if (latestStatus === "processing") {
     return "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:border-blue-800";
   } else if (latestStatus === "failed") {

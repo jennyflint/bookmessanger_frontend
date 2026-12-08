@@ -403,7 +403,7 @@
                         class="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
                         :class="statusColors[file.status]"
                       >
-                        {{ file.status }}
+                        {{ $t(`status_list.${file.status}`) }}
                       </span>
                     </div>
                   </div>
@@ -501,7 +501,7 @@
 
           <div v-else-if="step === 'theme'" class="p-4 flex flex-col h-[300px]">
             <div
-              v-if="templateStore.isLoading"
+              v-if="templateStore.isListLoading"
               class="flex-1 flex items-center justify-center"
             >
               <div
@@ -510,10 +510,10 @@
             </div>
 
             <div
-              v-else-if="templateStore.error"
+              v-else-if="templateStore.listError"
               class="flex-1 flex items-center justify-center text-red-500 text-sm text-center"
             >
-              {{ templateStore.error }}
+              {{ templateStore.listError }}
             </div>
 
             <div v-else class="flex-1 overflow-y-auto space-y-2 custom-scrollbar pr-1">
@@ -600,7 +600,7 @@ import type {
   ExportBookFormat,
 } from "@/types/book";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const downloadService = useDownloadService();
 const bookModelStore = useBookModelStore();
 const templateStore = useTemplateStore();
@@ -742,17 +742,7 @@ const handleDownloadExisting = async (file: DownloadBook): Promise<void> => {
   }
 };
 
-const formatDate = (dateString: string): string => {
-  if (!dateString) return "";
-  const date = new Date(dateString);
-  return new Intl.DateTimeFormat("uk-UA", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-};
+const formatDate = (dateString: string): string => formatDateTime(dateString, locale.value);
 
 if (!props.templateName && templateStore.templates.length === 0) {
   templateStore.fetchTemplates();
@@ -805,7 +795,7 @@ const triggerDownloadBlob = (blob: Blob, extension: string): void => {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  window.URL.revokeObjectURL(url);
+  revokeObjectUrlLater(url);
 };
 
 const downloadJson = async (): Promise<void> => {
@@ -839,7 +829,7 @@ const executeDownload = async (): Promise<void> => {
       isStartingDownload.value = true;
       const params: DownloadBookParams = {
         format: selectedFormat.value,
-        characters: bookModelStore.getPreparedCharacters(),
+        characters: bookModelStore.getPreparedCharacters(props.bookId),
         template: selectedTemplate.value,
         show_author_text: showAuthorText.value,
       };

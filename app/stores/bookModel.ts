@@ -1,14 +1,24 @@
 import type { BookModel, CharacterModel } from "~/types/bookModel";
 import type { StockAvatar } from "~/types/avatar";
+import type { BookId } from "~/types/book";
 
 export const useBookModelStore = defineStore('bookModel', () => {
   const bookModel = ref<BookModel | null>(null)
+  /** Book the model belongs to: the store outlives the book page */
+  const bookId = ref<BookId | null>(null)
+  /** Avatars are handed out once per loaded model, so the user's choices are not re-rolled */
+  const areAvatarsAssigned = ref(false)
   const stockAvatars = ref<StockAvatar[]>([])
   const availableAvatars = computed<string[]>(() => stockAvatars.value.map(avatar => avatar.url))
 
-  const setBookModel = (data: BookModel): void => {
+  const setBookModel = (data: BookModel, id: BookId): void => {
     bookModel.value = data
+    bookId.value = id
+    areAvatarsAssigned.value = false
   }
+
+  /** True when the store already holds the model of this book (with the user's edits) */
+  const hasBookModel = (id: BookId): boolean => bookId.value === id && bookModel.value !== null
 
   const updateCharacterAvatar = (characterId: number, newAvatarUrl: string): void => {
     if (!bookModel.value) return
@@ -32,14 +42,16 @@ export const useBookModelStore = defineStore('bookModel', () => {
     stockAvatars.value = avatars
   }
 
+  /** Hands out stock avatars once per loaded model; later calls keep the user's choices */
   const assignAvatarsToCharacters = (): void => {
-    if (!bookModel.value || stockAvatars.value.length === 0) return
+    if (!bookModel.value || stockAvatars.value.length === 0 || areAvatarsAssigned.value) return
 
     const pickAvatar = createAvatarPicker(stockAvatars.value)
 
     bookModel.value.characters.forEach((character) => {
       character.avatar = pickAvatar(character.gender)
     })
+    areAvatarsAssigned.value = true
   }
 
   const getCharactersByAvatar = (avatarUrl: string): CharacterModel[] => {
@@ -59,9 +71,13 @@ export const useBookModelStore = defineStore('bookModel', () => {
     })
   }
 
-  /** Characters for `POST /book/convert/{id}`, with avatars the backend accepts */
-  const getPreparedCharacters = (): object[] => {
-    if (!bookModel.value) return []
+  /**
+   * Characters for `POST /book/convert/{id}`, with avatars the backend accepts.
+   * Empty unless the loaded model is of `forBookId`: an export started from the book list
+   * must never send the characters of another book opened earlier.
+   */
+  const getPreparedCharacters = (forBookId: BookId): object[] => {
+    if (!bookModel.value || bookId.value !== forBookId) return []
 
     const knownAvatars = [...availableAvatars.value, ...useUserAvatarsStore().avatars.map(avatar => avatar.url)]
     const allowedOrigins = new Set(
@@ -77,14 +93,18 @@ export const useBookModelStore = defineStore('bookModel', () => {
 
   const clearBookModel = (): void => {
     bookModel.value = null
+    bookId.value = null
+    areAvatarsAssigned.value = false
     stockAvatars.value = []
   }
 
   return {
     bookModel,
+    bookId,
     stockAvatars,
     availableAvatars,
     setBookModel,
+    hasBookModel,
     updateCharacterAvatar,
     getCharacterAvatar,
     setAvailableAvatars,
