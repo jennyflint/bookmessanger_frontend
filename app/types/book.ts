@@ -3,6 +3,11 @@ import type { ActionResponse } from "./action";
 export type ExportBookFormat = 'html' | 'pdf' | 'epub'
 export type DownloadBookStatus = 'new' | 'pending' | 'completed' | 'failed' | 'removed'
 export type ParserMode = 'spacy' | 'spacy_llm' | 'llm'
+/**
+ * Uploaded books are kept for a limited time (a backend setting). After that the
+ * backend removes their files and marks the book as expired: only DELETE still works.
+ */
+export type BookStatus = 'active' | 'expired'
 
 export interface ParserOption<T extends string = string> {
   value: T
@@ -53,6 +58,8 @@ export interface BookDetailResponse {
   actions: ActionResponse[];
   parser_mode: ParserMode;
   llm_provider: string | null;
+  /** Always set on the client: an older backend without the field is treated as 'active' */
+  status: BookStatus;
 }
 
 export type DownloadBookParams = {

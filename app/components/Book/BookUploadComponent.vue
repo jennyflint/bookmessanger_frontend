@@ -72,6 +72,7 @@
           {{ $t("upload.or_drag_and_drop") }}
         </div>
         <p class="text-xs text-gray-500 dark:text-slate-400">{{ $t("upload.supported_formats", { limits: sizeLimitsLabel }) }}</p>
+        <p class="text-xs text-gray-500 dark:text-slate-400">{{ $t("upload.storage_hint") }}</p>
         <p class="text-xs font-bold text-red-500">{{ $t("upload.beta_description") }}</p>
       </div>
 

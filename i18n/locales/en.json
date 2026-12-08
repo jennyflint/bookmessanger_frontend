@@ -65,7 +65,8 @@
         "ready_to_download": "Files ready to download",
         "confirm_delete_message": "Are you sure you want to delete the book {name}?",
         "delete_error": "Could not delete the book. Please try again.",
-        "parse_error": "Parsing error: {error}"
+        "parse_error": "Parsing error: {error}",
+        "expired_hint": "This book was stored for 3 days and its files were deleted. Upload it again to keep working with it."
     },
     "book_model": {
         "no_found": "No data available or still loading...",
@@ -88,7 +89,8 @@
         "file_too_large": "The file is too large. Maximum size for {format}: {size} MB.",
         "limit_reached": "You have reached the daily upload limit. Please try again tomorrow.",
         "upload_error": "An error occurred during upload. Please try again.",
-        "beta_description": "This app is in beta, currently only books in Ukrainian and English are supported"
+        "beta_description": "This app is in beta, currently only books in Ukrainian and English are supported",
+        "storage_hint": "Files are kept for 3 days"
     },
     "parser": {
         "title": "Book parsing method",
@@ -179,7 +181,8 @@
         "processing": "Processing",
         "completed": "Done",
         "failed": "Failed",
-        "removed": "Removed"
+        "removed": "Removed",
+        "expired": "Expired"
     },
     "buttons": {
         "delete": "Delete",

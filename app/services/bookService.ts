@@ -24,7 +24,11 @@ export const useBookService = (): {
       normalizeListParams(params) as Record<string, unknown> | undefined
     );
     return {
-      data: response?.data || [],
+      // An older backend sends no status: such books are active
+      data: (response?.data || []).map((book) => ({
+        ...book,
+        status: book.status === 'expired' ? 'expired' : 'active',
+      })),
       meta: response?.meta || {
         total: 0,
         limit: 10, 

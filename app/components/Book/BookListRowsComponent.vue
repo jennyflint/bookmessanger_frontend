@@ -5,19 +5,18 @@
       :key="book.id"
       :class="[
         'grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-12 items-center px-6 py-4 transition-all gap-x-2 gap-y-4 md:gap-0',
-        isBookCompleted(book)
+        canOpenBook(book)
           ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:shadow-sm'
-          : 'hover:bg-slate-50/30 dark:hover:bg-slate-700/10 opacity-85',
+          : 'hover:bg-slate-50/30 dark:hover:bg-slate-700/10',
+        !canOpenBook(book) && !isBookExpired(book) && 'opacity-85',
       ]"
       @click="navigateToBook(book)"
     >
-      <div class="md:col-span-6 flex items-center space-x-3 overflow-hidden">
+      <div :class="['md:col-span-6 flex items-center space-x-3 overflow-hidden', getMutedClass(book)]">
         <div
           :class="[
             'p-2 rounded-lg shrink-0',
-            isBookCompleted(book)
-              ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400'
-              : 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400',
+            getBookIconClass(book),
           ]"
         >
           <svg
@@ -46,7 +45,13 @@
             {{ getParserBadge(book) }}
           </span>
           <p
-            v-if="getParsingError(book)"
+            v-if="isBookExpired(book)"
+            class="mt-1 text-xs text-slate-500 dark:text-slate-400 whitespace-normal"
+          >
+            {{ $t("book.expired_hint") }}
+          </p>
+          <p
+            v-else-if="getParsingError(book)"
             class="mt-1 text-xs text-red-600 dark:text-red-400 line-clamp-2 whitespace-normal"
             :title="getParsingError(book) ?? undefined"
           >
@@ -55,9 +60,21 @@
         </div>
       </div>
       
-      <div class="col-span-2 flex md:block items-center justify-between">
+      <div :class="['col-span-2 flex md:block items-center justify-between', getMutedClass(book)]">
         <span class="md:hidden text-xs text-slate-400 font-medium mr-2">{{ $t("book.status") }}:</span>
-        <span :class="getStatusClass(book)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold border uppercase tracking-tight">
+        <span
+          v-if="isBookExpired(book)"
+          :class="EXPIRED_BADGE_CLASS"
+          class="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold border uppercase tracking-tight"
+          :title="$t('book.expired_hint')"
+        >
+          {{ $t("status_list.expired") }}
+        </span>
+        <span
+          v-else
+          :class="getStatusClass(book)"
+          class="inline-flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold border uppercase tracking-tight"
+        >
           <svg
             v-if="isStatusInProgress(book)"
             class="w-3 h-3 shrink-0 animate-spin"
@@ -80,7 +97,7 @@
         </span>
       </div>
       
-      <div class="col-span-2 text-xs text-slate-500 dark:text-slate-400 flex md:block items-center justify-between">
+      <div :class="['col-span-2 text-xs text-slate-500 dark:text-slate-400 flex md:block items-center justify-between', getMutedClass(book)]">
         <span class="md:hidden text-xs text-slate-400 font-medium mr-2">{{ $t("book.date") }}:</span>
         <ClientOnly fallback-tag="span" fallback="...">
           {{ formatDate(book.created_at) }}
@@ -89,7 +106,7 @@
 
       <div class="col-start-2 row-start-1 self-start -mt-1.5 -mr-2 md:col-span-2 md:row-start-auto md:self-center md:mt-0 md:mr-0 flex items-center justify-end md:space-x-2" @click.stop>
         <button
-          v-if="isBookCompleted(book)"
+          v-if="canOpenBook(book)"
           class="p-2 rounded-xl text-slate-400 hover:text-emerald-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
           @click="openDownloadPopup(book)"
         >
@@ -107,7 +124,7 @@
         </button>
 
         <button
-          v-if="canReparse(book)"
+          v-if="!isBookExpired(book) && canReparse(book)"
           class="p-2 rounded-xl text-slate-400 hover:text-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
           :title="$t('reparse.button')"
           :aria-label="$t('reparse.button')"
@@ -205,6 +222,22 @@ onMounted(() => {
   // Cached in the store: the reparse modal opens with options already loaded
   parserOptionsStore.fetchOptions();
 });
+
+// Its files are gone: every action but Delete answers 404
+const isBookExpired = (book: BookDetailResponse): boolean => book.status === "expired";
+
+// Same slate style as a "removed" export in the downloads modal
+const EXPIRED_BADGE_CLASS = "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-600";
+
+// Dimmed but readable; the Delete button keeps full contrast
+const getMutedClass = (book: BookDetailResponse): string => (isBookExpired(book) ? "opacity-60" : "");
+
+const getBookIconClass = (book: BookDetailResponse): string => {
+  if (isBookExpired(book)) return "bg-slate-100 text-slate-500 dark:bg-slate-700/50 dark:text-slate-400";
+  return isBookCompleted(book)
+    ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400"
+    : "bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400";
+};
 
 const getLatestParsingAction = (book: BookDetailResponse): ActionResponse | undefined =>
   getLatestAction(book.actions, BOOK_PARSING_ACTION);
@@ -356,8 +389,10 @@ const isBookCompleted = (book: BookDetailResponse): boolean => {
   return getLatestActionStatus(book) === "completed";
 };
 
+const canOpenBook = (book: BookDetailResponse): boolean => !isBookExpired(book) && isBookCompleted(book);
+
 const navigateToBook = (book: BookDetailResponse): void => {
-  if (isBookCompleted(book)) {
+  if (canOpenBook(book)) {
     navigateTo(localePath(`/book/model/${book.id}`));
   }
 };
