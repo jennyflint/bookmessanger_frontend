@@ -4,6 +4,7 @@ import type { BookDetailResponse, BookId } from '@/types/book'
 import type { ActionStatus } from '@/types/action'
 import type { RequestParams } from '~/types/api'
 import { useBookService } from '~/services/bookService' 
+import { getApiErrorStatus } from '~/utils/apiError'
 import { getLatestAction } from '~/utils/bookActions'
 
 export const useBookStore = defineStore('bookStore', () => {
@@ -15,22 +16,44 @@ export const useBookStore = defineStore('bookStore', () => {
   })
   const isLoading = ref<boolean>(false)
   const error = ref<string | null>(null)
+  /** Only the newest request may write its answer: an older, slower one is dropped */
+  let latestRequest = 0
 
-  const fetchBooks = async (params?: RequestParams): Promise<void> => {
-    isLoading.value = true
-    error.value = null
+  /** `silent` updates the shown list in place: no skeleton, and a failure keeps the list */
+  const fetchBooks = async (
+    params?: RequestParams,
+    { silent = false }: { silent?: boolean } = {}
+  ): Promise<void> => {
+    const request = ++latestRequest
+    // Taking over from a request that shows the skeleton, this one has to finish its job
+    const isSilent = silent && !isLoading.value
+    let isWaitingForToken = false
+
+    if (!isSilent) {
+      isLoading.value = true
+      error.value = null
+    }
 
     try {
       const bookService = useBookService()
       const response = await bookService.getBooks(params)
-      
+      if (request !== latestRequest) return
+
       books.value = response.data
       meta.value = response.meta
     } catch (err: unknown) {
-      error.value = (err as Error)?.message || 'Error during fetching books'
-      console.error(error.value)
+      if (request !== latestRequest) return
+      // The access token expired: plugins/auth.client.ts refreshes it in the browser and loads
+      // the list again, so the server sends the skeleton instead of an error
+      if (import.meta.server && getApiErrorStatus(err) === 401) {
+        isWaitingForToken = true
+        return
+      }
+      const message = (err as Error)?.message || 'Error during fetching books'
+      if (!isSilent) error.value = message
+      console.error(message)
     } finally {
-      isLoading.value = false
+      if (request === latestRequest && !isWaitingForToken) isLoading.value = false
     }
   }
 

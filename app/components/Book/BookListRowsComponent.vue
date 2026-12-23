@@ -108,6 +108,8 @@
         <button
           v-if="canOpenBook(book)"
           class="p-2 rounded-xl text-slate-400 hover:text-emerald-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+          :title="$t('buttons.download')"
+          :aria-label="$t('buttons.download')"
           @click="openDownloadPopup(book)"
         >
           <svg
@@ -145,6 +147,8 @@
 
         <button
           class="p-2 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+          :title="$t('buttons.delete')"
+          :aria-label="$t('buttons.delete')"
           @click="$emit('delete', book)"
         >
           <svg
@@ -193,7 +197,7 @@ import { useBookStore } from '~/stores/book';
 import { useParserOptionsStore } from "~/stores/parserOptions";
 import type { BookDetailResponse, ParserMode, ReparseBookParams } from "~/types/book";
 import type { ActionResponse } from "~/types/action";
-import { BOOK_PARSING_ACTION, getLatestAction } from "~/utils/bookActions";
+import { BOOK_PARSING_ACTION, getLatestAction, isBookParsing } from "~/utils/bookActions";
 import { getApiErrorDetail, getApiErrorMessage, getApiErrorStatus } from "~/utils/apiError";
 import { isKnownParserMode, usesLlm } from "~/utils/parserMode";
 
@@ -215,8 +219,6 @@ const isReparsing = ref(false);
 const bookToReparse = ref<BookDetailResponse | null>(null);
 const reparseMode = ref<ParserMode>("spacy");
 const reparseProvider = ref<string | null>(null);
-
-const IN_PROGRESS_STATUSES = new Set(["new", "pending", "processing"]);
 
 onMounted(() => {
   // Cached in the store: the reparse modal opens with options already loaded
@@ -264,10 +266,7 @@ const getParsingError = (book: BookDetailResponse): string | null => {
   return action.error_message || $t("notifications.book_model_error");
 };
 
-const canReparse = (book: BookDetailResponse): boolean => {
-  const action = getLatestParsingAction(book);
-  return !action || !IN_PROGRESS_STATUSES.has(action.status);
-};
+const canReparse = (book: BookDetailResponse): boolean => !isBookParsing(book);
 
 const openReparseModal = (book: BookDetailResponse): void => {
   bookToReparse.value = book;
@@ -302,7 +301,6 @@ const executeReparse = async (): Promise<void> => {
   try {
     await bookService.reparseBook(book.id, buildReparseOptions(book));
     isReparseModalOpen.value = false;
-    bookToReparse.value = null;
     toast.success($t("reparse.started"));
     await refreshNuxtData("books-list");
   } catch (err) {

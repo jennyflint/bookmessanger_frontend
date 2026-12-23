@@ -630,6 +630,7 @@ const emit = defineEmits<{
 const { t, tm, rt } = useI18n()
 const templateStore = useTemplateStore()
 const bookModelStore = useBookModelStore()
+const generation = useTemplateGenerationStore()
 
 const presets = Object.keys(TEMPLATE_BUILDER_PRESETS) as TemplateBuilderPresetId[]
 const fonts = Object.keys(TEMPLATE_BUILDER_FONTS)
@@ -699,8 +700,6 @@ watch(isOpen, (open) => {
 }, { immediate: true })
 
 /* ===== Generation with an LLM: applying the result ===== */
-
-const generation = useTemplateGenerationStore()
 
 /** The applied generation and the design it replaced, for "Undo" */
 const generationResult = ref<{ summary: string; previous: TemplateBuilderConfig } | null>(null)

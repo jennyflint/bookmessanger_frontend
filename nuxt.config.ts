@@ -43,6 +43,10 @@ export default defineNuxtConfig({
     },
   },
   devtools: { enabled: true },
+  nitro: {
+    // Ready-made .br/.gz files next to the JS and CSS, so nothing is compressed per request
+    compressPublicAssets: true,
+  },
 
   devServer: {
     port: 3007,
@@ -94,13 +98,13 @@ export default defineNuxtConfig({
     locales: [
       {
         code: 'en',
-        iso: 'en-US',
+        language: 'en-US',
         name: 'English',
         file: 'en.json'
       },
       {
         code: 'ua',
-        iso: 'uk-UA',
+        language: 'uk-UA',
         name: 'Ukrainian',
         file: 'ua.json'
       }

@@ -120,6 +120,7 @@ export const useApi = (): ApiComposable => {
             'application/pdf': 'pdf',
             'application/epub+zip': 'epub',
             'text/html': 'html',
+            'application/json': 'json',
           };
           const ext = Object.entries(extensions).find(([type]) => contentType.includes(type))?.[1];
           if (ext) fileName = `${fileName}.${ext}`;

@@ -66,6 +66,7 @@
             <div class="space-y-3">
               <button
                 class="w-full flex items-center p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-red-300 dark:hover:border-red-800 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
+                :disabled="isStartingDownload"
                 @click="handleFormatSelect('pdf')"
               >
                 <div
@@ -97,6 +98,7 @@
 
               <button
                 class="w-full flex items-center p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-300 dark:hover:border-teal-800 hover:bg-teal-50 dark:hover:bg-teal-900/20 transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
+                :disabled="isStartingDownload"
                 @click="handleFormatSelect('epub')"
               >
                 <div
@@ -127,8 +129,9 @@
               </button>
 
               <button
-                v-if="htmlContent"
+                v-if="templateName"
                 class="w-full flex items-center p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-orange-300 dark:hover:border-orange-800 hover:bg-orange-50 dark:hover:bg-orange-900/20 transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
+                :disabled="isStartingDownload"
                 @click="handleFormatSelect('html')"
               >
                 <div
@@ -159,9 +162,10 @@
               </button>
 
               <button
-                v-if="jsonContent"
+                v-if="templateName"
                 class="w-full flex items-center p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-300 dark:hover:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all group disabled:opacity-50 disabled:cursor-not-allowed"
-                @click="downloadJson()"
+                :disabled="isStartingDownload"
+                @click="handleFormatSelect('json')"
               >
                 <div
                   class="w-10 h-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mr-4 group-hover:scale-105 transition-transform"
@@ -591,7 +595,6 @@
 
 <script setup lang="ts">
 import { toast } from "vue-sonner";
-import type { BookModel } from "@/types/bookModel";
 import type {
   BookId,
   DownloadBook,
@@ -616,17 +619,13 @@ const {
 
 const props = defineProps<{
   modelValue: boolean;
-  htmlContent?: string;
-  jsonContent?: BookModel | null;
   bookId: BookId;
-  fileName?: string;
   templateName?: string;
 }>();
 
 const emit = defineEmits<{
   "update:modelValue": [value: boolean];
   success: [];
-  advanced: [];
 }>();
 
 type Step = "format" | "theme";
@@ -659,6 +658,7 @@ const formatColors: Record<ExportBookFormat, string> = {
   pdf: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400",
   epub: "bg-teal-100 text-teal-600 dark:bg-teal-900/40 dark:text-teal-400",
   html: "bg-orange-100 text-orange-600 dark:bg-orange-900/40 dark:text-orange-400",
+  json: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400",
 };
 
 const getFormatColor = (format: ExportBookFormat): string =>
@@ -694,13 +694,13 @@ const executeDelete = async (): Promise<void> => {
       await fetchDownloadHistory();
       isConfirmDeleteOpen.value = false;
     } else {
+      // The modal stays open with the file, so "Delete" can simply be pressed again
       toast.error(getApiErrorMessage(error) || t("download_modal.errors.generic"));
     }
   } finally {
     isDeleting.value = false;
     activeActionId.value = null;
     currentAction.value = null;
-    itemToDelete.value = null;
   }
 };
 
@@ -744,10 +744,6 @@ const handleDownloadExisting = async (file: DownloadBook): Promise<void> => {
 
 const formatDate = (dateString: string): string => formatDateTime(dateString, locale.value);
 
-if (!props.templateName && templateStore.templates.length === 0) {
-  templateStore.fetchTemplates();
-}
-
 watch(
   () => props.modelValue,
   (isOpen) => {
@@ -757,14 +753,21 @@ watch(
       selectedTemplate.value = null;
       currentPage.value = 1;
       fetchDownloadHistory();
-    }
 
-    if (!props.templateName && templateStore.templates.length === 0) {
-      templateStore.fetchTemplates();
+      if (!props.templateName && templateStore.templates.length === 0) {
+        templateStore.fetchTemplates();
+      }
     }
   },
   { immediate: true }
 );
+
+// Socket events sent while the socket was down are lost: a finished export would stay "Pending"
+const { isConnected } = useNotificationSocket();
+watch(isConnected, (connected) => {
+  const hasUnfinished = downloadedBooks.value.some(({ status }) => status === "new" || status === "pending");
+  if (connected && props.modelValue && hasUnfinished) fetchDownloadHistory();
+});
 
 const closeModal = (): void => {
   emit("update:modelValue", false);
@@ -786,28 +789,6 @@ const handleFormatSelect = async (format: ExportBookFormat): Promise<void> => {
   }
 };
 
-const triggerDownloadBlob = (blob: Blob, extension: string): void => {
-  const name = props.fileName || "book-export";
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${name}.${extension}`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  revokeObjectUrlLater(url);
-};
-
-const downloadJson = async (): Promise<void> => {
-  const blob = new Blob([JSON.stringify(props.jsonContent, null, 2)], {
-    type: "application/json",
-  });
-  triggerDownloadBlob(blob, "json");
-  currentPage.value = 1;
-  await fetchDownloadHistory();
-  closeModal();
-};
-
 /** Message for a failed `POST /book/convert/{id}`. Nothing here is retried automatically. */
 const exportErrorMessage = (error: unknown): string => {
   const status = getApiErrorStatus(error);
@@ -821,27 +802,25 @@ const exportErrorMessage = (error: unknown): string => {
   return getApiErrorMessage(error) || t("download_modal.errors.generic");
 };
 
+/** Every format is made by the backend from the whole book; the page itself has only its first lines */
 const executeDownload = async (): Promise<void> => {
-  if (!selectedTemplate.value || !selectedFormat.value) return;
+  const format = selectedFormat.value;
+  const template = selectedTemplate.value;
+  // A second click would start (and count against the daily limit) one more export
+  if (!format || !template || isStartingDownload.value) return;
 
+  isStartingDownload.value = true;
   try {
-    if (selectedFormat.value === "pdf" || selectedFormat.value === "epub") {
-      isStartingDownload.value = true;
-      const params: DownloadBookParams = {
-        format: selectedFormat.value,
-        characters: bookModelStore.getPreparedCharacters(props.bookId),
-        template: selectedTemplate.value,
-        show_author_text: showAuthorText.value,
-      };
-      await downloadService.downloadBookStart(props.bookId, params);
-      emit("success");
-    } else if (selectedFormat.value === "html" && props.htmlContent) {
-      const blob = new Blob([props.htmlContent], { type: "text/html;charset=utf-8" });
-      triggerDownloadBlob(blob, "html");
-      emit("success");
-    }
-    currentPage.value = 1;
-    await fetchDownloadHistory();
+    const params: DownloadBookParams = {
+      format,
+      characters: bookModelStore.getPreparedCharacters(props.bookId),
+      // JSON is data without a page to draw
+      ...(format === "json" ? {} : { template }),
+      show_author_text: showAuthorText.value,
+    };
+    await downloadService.downloadBookStart(props.bookId, params);
+    emit("success");
+    // The history is loaded again on the next opening
     closeModal();
   } catch (error) {
     console.error("Download start failed:", error);

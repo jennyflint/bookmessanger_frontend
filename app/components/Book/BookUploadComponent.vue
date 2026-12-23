@@ -128,7 +128,8 @@
     <div class="mt-8 flex gap-4">
       <button
         v-if="selectedFile"
-        class="flex-1 px-6 py-3 border border-gray-300 dark:border-slate-600 shadow-sm text-base font-medium rounded-xl text-gray-700 dark:text-slate-200 bg-white dark:bg-slate-700 hover:bg-gray-50 dark:hover:bg-slate-600 dark:focus:ring-offset-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors"
+        :disabled="isUploading"
+        class="flex-1 px-6 py-3 border border-gray-300 dark:border-slate-600 shadow-sm text-base font-medium rounded-xl text-gray-700 dark:text-slate-200 bg-white dark:bg-slate-700 hover:bg-gray-50 dark:hover:bg-slate-600 dark:focus:ring-offset-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         @click="removeFile"
       >
         {{ $t("cancel") }}
@@ -253,6 +254,8 @@ const validateFile = (file: File | null): boolean => {
 
 const handleDrop = (e: DragEvent): void => {
   isDragging.value = false;
+  // The file being sent would be replaced on screen, and the new one dropped after the upload
+  if (isUploading.value) return;
   const files = e.dataTransfer?.files;
   const file = files?.[0];
   if (file && validateFile(file)) {

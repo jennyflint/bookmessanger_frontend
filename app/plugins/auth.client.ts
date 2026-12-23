@@ -17,10 +17,12 @@ export default defineNuxtPlugin((nuxtApp) => {
 
     try {
       await auth.refreshAccessToken(userStore.accessToken)
-      await refreshNuxtData()
     } catch (error: unknown) {
       // A dead session has already been sent to the login page
-      if (!(error instanceof SessionExpiredError)) console.error('[AUTH] Refresh after SSR failed', error)
+      if (error instanceof SessionExpiredError) return
+      console.error('[AUTH] Refresh after SSR failed', error)
     }
+    // Also after a failed refresh: the pages are still waiting and have to show the error
+    await refreshNuxtData()
   })
 })

@@ -210,7 +210,7 @@
         "settings": {
             "title": "Settings",
             "show_author_text": "Show author's text",
-            "show_author_text_hint": "Narration after a line, e.g. “Spatifablax muttered angrily.” Applies to PDF and EPUB."
+            "show_author_text_hint": "Narration after a line, e.g. “Spatifablax muttered angrily.”"
         },
         "errors": {
             "limit_reached": "You have reached the daily export limit. Please try again tomorrow.",

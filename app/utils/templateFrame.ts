@@ -37,14 +37,23 @@ export const toScriptSafeJson = (value: unknown, space?: number): string =>
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029')
 
+const HTML_ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+
+const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => HTML_ENTITIES[char] ?? char)
+
 /**
- * Puts the book data into a template from `GET /template/code/{value}`.
+ * Puts the book title and data into a template from `GET /template/code/{value}`.
  * Book text and character names come from the user and the LLM: they are escaped
  * for a <script> context, and a function replacer keeps `$&`-like sequences in them literal.
+ * Both placeholders are replaced in one pass, as the backend does, so a title or a text
+ * that contains a placeholder itself stays plain text.
  */
-export const fillTemplateData = (code: string, data: unknown): string => {
-  const json = toScriptSafeJson(data ?? {}, 2)
-  return code.replace(/\{\{\s*json_data\s*\}\}/g, () => json)
+export const fillTemplateData = (code: string, data: unknown, title: string): string => {
+  const values: Record<string, string> = {
+    title: escapeHtml(title),
+    json_data: toScriptSafeJson(data ?? {}, 2)
+  }
+  return code.replace(/\{\{\s*(title|json_data)\s*\}\}/g, (match, key: string) => values[key] ?? match)
 }
 
 /**

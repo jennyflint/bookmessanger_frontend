@@ -185,21 +185,32 @@ export const useTemplateGenerationStore = defineStore('templateGeneration', () =
     }
   }
 
-  /** Picks up a generation started before a page reload */
-  const resume = (): void => {
-    if (!import.meta.client || requestId.value) return
-
+  /** The request remembered before a page reload, unless the backend has forgotten it already */
+  const readRemembered = (): StoredRequest | null => {
     let stored: StoredRequest | null = null
     try {
       stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as StoredRequest | null
     } catch {
-      stored = null
+      return null
     }
-    if (!stored?.id || typeof stored.startedAt !== 'number') return
+    if (!stored?.id || typeof stored.startedAt !== 'number') return null
     if (Date.now() - stored.startedAt > KEEP_MS) {
       forget()
-      return
+      return null
     }
+    return stored
+  }
+
+  /** True when a generation is running, or its result has not been applied yet. Browser only */
+  const hasUnfinished = (): boolean =>
+    requestId.value !== null || result.value !== null || readRemembered() !== null
+
+  /** Picks up a generation started before a page reload */
+  const resume = (): void => {
+    if (!import.meta.client || requestId.value) return
+
+    const stored = readRemembered()
+    if (!stored) return
 
     startTracking(stored.id, stored.startedAt)
     poll()
@@ -227,6 +238,7 @@ export const useTemplateGenerationStore = defineStore('templateGeneration', () =
 
     fetchOptions,
     start,
+    hasUnfinished,
     resume,
     takeResult
   }

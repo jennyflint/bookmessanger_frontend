@@ -1,6 +1,6 @@
 import type { ActionResponse } from "./action";
 
-export type ExportBookFormat = 'html' | 'pdf' | 'epub'
+export type ExportBookFormat = 'html' | 'pdf' | 'epub' | 'json'
 export type DownloadBookStatus = 'new' | 'pending' | 'completed' | 'failed' | 'removed'
 export type ParserMode = 'spacy' | 'spacy_llm' | 'llm'
 /**
@@ -62,10 +62,18 @@ export interface BookDetailResponse {
   status: BookStatus;
 }
 
+/** A character of `POST /book/convert/{id}`: the avatar is required there */
+export interface ExportCharacter {
+  id: number
+  name: string
+  avatar: string
+}
+
 export type DownloadBookParams = {
   format: ExportBookFormat
-  characters: object[]
-  template: string
+  characters: ExportCharacter[]
+  /** Required for every format but JSON */
+  template?: string
   /** Include the narration after a line ("author_part") in the export */
   show_author_text: boolean
 }

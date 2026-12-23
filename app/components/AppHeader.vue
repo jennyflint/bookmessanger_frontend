@@ -13,7 +13,11 @@
         <ThemeSwitcher />
         <LanguageSwitcher />
 
-        <span v-if="userStore.user" class="user-email text-[14px] text-comic-ink/70 hidden xs:inline-block">
+        <span
+          v-if="userStore.user"
+          class="user-email text-[14px] text-comic-ink/70 hidden lg:inline-block max-w-[240px] truncate"
+          :title="userStore.user.email"
+        >
           {{ userStore.user.email }}
         </span>
 

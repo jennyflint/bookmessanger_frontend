@@ -10,7 +10,7 @@
 
       <template v-else>
         <div class="pb-2">
-          <book-model-character-list-component v-if="!isAvatarPending" />
+          <book-model-character-list-component v-if="!isAvatarPending && bookModelStore.bookModel" />
           <skeleton-character-list-component v-else :count="16" />
         </div>
 
@@ -39,12 +39,8 @@ if (!bookModelStore.hasBookModel(id.value)) {
   bookModelStore.clearBookModel();
 }
 
-const {
-  data: response,
-  error: modelError,
-  status: modelStatus,
-  refresh: refreshModel,
-} = await useAsyncData<BookModel>(
+// Both requests start at once: the server would otherwise wait for one and then for the other
+const modelRequest = useAsyncData<BookModel>(
   () => `book-model-${id.value}`,
   async () => {
     try {
@@ -59,6 +55,22 @@ const {
   { lazy: true }
 );
 
+const avatarRequest = useAsyncData<StockAvatar[]>(
+  "avatar-list",
+  () => avatarService.getAvatarListByGender(100),
+  { lazy: true }
+);
+
+const {
+  data: response,
+  error: modelError,
+  status: modelStatus,
+  refresh: refreshModel,
+} = modelRequest;
+const { data: avatarResponse, pending: isAvatarPending } = avatarRequest;
+
+await Promise.all([modelRequest, avatarRequest]);
+
 /**
  * 5xx and network errors. A 404 has its own page; a 401 is refreshed by useApi,
  * or the session is over and the user is already on the way to the login page.
@@ -71,15 +83,6 @@ const loadFailed = computed(() => {
   const status = getApiErrorStatus(err) ?? getApiErrorStatus(cause);
   return status !== 404 && status !== 401;
 });
-
-const {
-  data: avatarResponse,
-  pending: isAvatarPending,
-} = await useAsyncData<StockAvatar[]>(
-  "avatar-list",
-  () => avatarService.getAvatarListByGender(100),
-  { lazy: true }
-);
 
 watch(
   response,

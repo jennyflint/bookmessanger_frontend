@@ -3,7 +3,7 @@
     <div
       role="group"
       :aria-label="$t('theme.label')"
-      class="theme-switcher ml-3 sm:ml-0 inline-flex items-centerrounded-md border border-comic-ink/20 bg-comic-surface/80 p-0.5 select-none"
+      class="theme-switcher ml-3 sm:ml-0 inline-flex items-center rounded-md border border-comic-ink/20 bg-comic-surface/80 p-0.5 select-none"
     >
       <button
         v-for="item in items"

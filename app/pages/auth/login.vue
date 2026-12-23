@@ -20,28 +20,10 @@ useHead({ title: () => t('page_titles.login') })
 </script>
 
 <style>
+/* Both halves of the page cover it with their own dotted background */
 .bg-login {
   background-color: rgb(var(--comic-bg));
-  
-  background-image: 
-    radial-gradient(circle at 50% 50%, transparent 30%, var(--comic-vignette) 100%),
-    radial-gradient(var(--comic-dot) 3px, transparent 3px);
-  
-  background-size: 100% 100%, 30px 30px;
-
-  background-position: center center, 0 0;
-  
   color: rgb(var(--comic-ink));
   -webkit-font-smoothing: antialiased;
-  animation: moveDots 40s linear infinite;
-}
-
-@keyframes moveDots {
-  0% {
-    background-position: center center, 0 0;
-  }
-  100% {
-    background-position: center center, 300px 300px;
-  }
 }
 </style>

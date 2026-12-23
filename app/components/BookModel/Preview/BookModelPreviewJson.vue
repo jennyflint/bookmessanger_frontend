@@ -21,7 +21,8 @@ const jsonTokens = computed<JsonToken[]>(() => {
   if (!bookModel.value?.lines) return []
 
   try {
-    const jsonString = JSON.stringify(bookModel.value.lines, null, 2)
+    // Raw: the lines are never edited, and reading them through reactive proxies is slow
+    const jsonString = JSON.stringify(toRaw(bookModel.value.lines), null, 2)
     const tokens: JsonToken[] = []
     const tokenRegex = /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)/g
     

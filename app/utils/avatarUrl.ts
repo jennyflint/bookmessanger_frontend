@@ -17,8 +17,8 @@ export const getAvatarOrigin = (value: string): string | null => {
 }
 
 /**
- * The avatar when the backend will accept it, otherwise null (the export then uses
- * the template fallback). `allowedOrigins` are the origins of the avatar lists the
+ * The avatar when the backend will accept it, otherwise null (the character is then
+ * left out of the export request). `allowedOrigins` are the origins of the avatar lists the
  * backend returned; while none is loaded, only the URL shape is checked.
  */
 export const sanitizeAvatarUrl = (value: string | null, allowedOrigins: ReadonlySet<string>): string | null => {

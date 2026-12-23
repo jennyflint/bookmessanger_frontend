@@ -206,7 +206,8 @@
     role="tabpanel"
     :aria-labelledby="`preview-tab-${activeTab}`"
     class="relative rounded-b-2xl shadow-xl border border-slate-800 h-[550px] overflow-y-auto custom-scrollbar bg-slate-50 dark:bg-slate-800">
-    <book-model-preview-json v-show="activeTab === 'json'" />
+    <!-- Thousands of nodes: rendered on the first opening of the tab, then kept -->
+    <book-model-preview-json v-if="isJsonOpened" v-show="activeTab === 'json'" />
     <book-model-preview-html
       v-show="activeTab === 'templates'"
       :is-initializing="isInitializing"
@@ -216,14 +217,13 @@
   <modal-download-component
     v-if="selectedTemplate"
     v-model="isDownloadModalOpen"
-    :html-content="processedTemplateCode"
-    :json-content="bookModelStore.bookModel"
     :template-name="selectedTemplate"
-    :file-name="bookModel?.name || 'book-export'"
     :book-id="id"
     @success="successDownload"
   />
-  <template-builder-modal-component
+  <!-- A large separate chunk: loaded on the first opening, or when it has a generation to finish -->
+  <lazy-template-builder-modal-component
+    v-if="isBuilderNeeded"
     v-model="isBuilderOpen"
     @saved="handleTemplateSaved"
     @deleted="handleTemplateDeleted"
@@ -245,6 +245,7 @@ type PreviewTab = 'json' | 'templates'
 const { t } = useI18n()
 const bookModelStore = useBookModelStore()
 const templateStore = useTemplateStore()
+const generationStore = useTemplateGenerationStore()
 const { bookModel } = storeToRefs(bookModelStore)
 
 const route = useRoute()
@@ -252,6 +253,11 @@ const route = useRoute()
 const id = String(route.params.id)
 
 const activeTab = ref<PreviewTab>('templates')
+const isJsonOpened = ref(false)
+watch(activeTab, (tab) => {
+  if (tab === 'json') isJsonOpened.value = true
+})
+
 const selectedTemplate = ref('')
 const isCopied = ref(false)
 // True from the first render until the default template has been fetched
@@ -260,6 +266,10 @@ const isInitializing = ref(true)
 const isDownloadModalOpen = ref(false)
 const isNotificationOpen = ref(false)
 const isBuilderOpen = ref(false)
+const isBuilderNeeded = ref(false)
+watch(isBuilderOpen, (isOpen) => {
+  if (isOpen) isBuilderNeeded.value = true
+})
 
 const tabs = computed<{ value: PreviewTab; label: string }[]>(() => [
   { value: 'templates', label: t('template.tab') },
@@ -271,14 +281,10 @@ templateStore.clearCurrentTemplate()
 
 const bookTitle = computed(() => getBookTitle(bookModel.value?.book_name))
 
-const processedTemplateCode = computed(() => {
-  const code = templateStore.currentTemplateCode
-  if (!code) return ''
-
-  return fillTemplateData(code, bookModel.value)
-})
-
 onMounted(async () => {
+  // The constructor itself follows a generation started earlier and reports its result
+  if (generationStore.hasUnfinished()) isBuilderNeeded.value = true
+
   await templateStore.fetchTemplates()
 
   const [firstTemplate] = templateStore.standardTemplates
@@ -294,7 +300,7 @@ const copyToClipboard = async (): Promise<void> => {
   if (!bookModel.value?.lines) return
   
   try {
-    await navigator.clipboard.writeText(JSON.stringify(bookModel.value.lines, null, 2))
+    await navigator.clipboard.writeText(JSON.stringify(toRaw(bookModel.value.lines), null, 2))
     isCopied.value = true
     setTimeout(() => { isCopied.value = false }, 2000)
   } catch (err) {

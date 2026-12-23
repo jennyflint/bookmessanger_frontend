@@ -73,8 +73,11 @@ const templateStore = useTemplateStore()
 const bookModelStore = useBookModelStore()
 const processedTemplateCode = computed(() => {
   const code = templateStore.currentTemplateCode
-  if (!code) return ''
-  return appendPreviewNote(fillTemplateData(code, bookModelStore.bookModel), t('template.partial_preview'))
+  const model = bookModelStore.bookModel
+  if (!code || !model) return ''
+  // Raw lines: they are never edited, and reading them through reactive proxies is slow
+  const html = fillTemplateData(code, { ...model, lines: toRaw(model.lines) }, getBookTitle(model.book_name))
+  return appendPreviewNote(html, t('template.partial_preview'))
 })
 
 const frame = ref<HTMLIFrameElement | null>(null)
@@ -86,7 +89,7 @@ const frameVersion = ref(0)
 const frameSrc = computed(() => (isMounted.value ? templateFrameSrc(frameVersion.value) : undefined))
 
 // Only the code of the shown template matters here, not a refresh of the template list
-const isFetching = computed(() => props.isInitializing || templateStore.isCodeLoading)
+const isFetching = computed(() => props.isInitializing || templateStore.isCodeLoading || !bookModelStore.bookModel)
 const isLoaderVisible = computed(() =>
   isFetching.value || (Boolean(templateStore.currentTemplateCode) && !isFrameLoaded.value)
 )

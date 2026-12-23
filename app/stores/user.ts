@@ -11,8 +11,11 @@ import type { User } from "~/types/user"
 export const useUserStore = defineStore('user', () => {
   const config = useRuntimeConfig()
   const appHost = config.public.appHost
+  // The same attributes the backend sets: a token written here after a refresh must stay Secure
   const cookieOptions = {
     domain: appHost,
+    secure: true,
+    sameSite: 'lax' as const,
     default: (): null => null
   }
 

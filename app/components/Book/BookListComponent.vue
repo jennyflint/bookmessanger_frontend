@@ -30,7 +30,8 @@
         <p class="sr-only" role="status">{{ $t("upload.loading") }}</p>
         <skeleton-book-table-list-component :count="params.limit ?? 5" aria-hidden="true" />
       </template>
-      <book-list-rows-component v-else @delete="openDeleteConfirm" />
+      <!-- Hidden, not removed: a refresh must not close the modals opened from a row -->
+      <book-list-rows-component v-show="!isLoading" @delete="openDeleteConfirm" />
     </div>
 
     <book-pagination-component
@@ -56,6 +57,7 @@
 import { toast } from "vue-sonner";
 import type { RequestParams } from "~/types/api";
 import type { BookDetailResponse } from "~/types/book";
+import { isBookParsing } from "~/utils/bookActions";
 
 const bookStore = useBookStore();
 const { books, meta, isLoading, error } = storeToRefs(bookStore);
@@ -85,9 +87,9 @@ const openDeleteConfirm = (book: BookDetailResponse): void => {
   isConfirmDeleteOpen.value = true;
 };
 
+// `bookToDelete` stays: its name is still on screen while the modal fades out
 const closeDeleteConfirm = (): void => {
   isConfirmDeleteOpen.value = false;
-  bookToDelete.value = null;
 };
 
 const executeDelete = async (): Promise<void> => {
@@ -125,6 +127,15 @@ const refresh = async (): Promise<void> => {
   }
 };
 
+// Socket events sent before the connection (or while it was down) are lost, and nothing else
+// would ever move a book out of "Processing": ask for the list once the socket is up
+const { isConnected } = useNotificationSocket();
+watch(isConnected, (connected) => {
+  if (connected && books.value.some(isBookParsing)) {
+    bookStore.fetchBooks(params.value, { silent: true });
+  }
+});
+
 const nextPage = async (): Promise<void> => {
   if (params.value.offset === undefined || params.value.limit === undefined) return;
   if (meta.value && params.value.offset + params.value.limit < meta.value.total) {
@@ -142,25 +153,3 @@ const prevPage = async (): Promise<void> => {
 };
 
 </script>
-
-<style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 10px;
-}
-.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #475569;
-}
-</style>

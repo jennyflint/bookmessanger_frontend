@@ -99,7 +99,7 @@
                 <input 
                   v-model="tempCharName" 
                   class="w-full text-sm font-semibold px-2 py-1 border border-indigo-300 dark:border-indigo-600 rounded-md bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" 
-                  autofocus
+                  @vue:mounted="focusField"
                   @keyup.enter="saveName(char)"
                   @keyup.esc="cancelEditing"
                 >
@@ -196,6 +196,7 @@
 
 <script setup lang="ts">
 
+import type { VNode } from 'vue'
 import type { CharacterModel } from '@/types/bookModel'
 
 const bookModelStore = useBookModelStore()
@@ -241,6 +242,11 @@ const saveName = (char: CharacterModel): void => {
   editingCharId.value = null
 }
 
+// `autofocus` works only once per page load, not for every field added later
+const focusField = ({ el }: VNode): void => {
+  if (el instanceof HTMLInputElement) el.focus()
+}
+
 const cancelEditing = (): void => {
   editingCharId.value = null
 }
@@ -255,13 +261,3 @@ const onAvatarSelected = (newAvatarUrl: string): void => {
   }
 }
 </script>
-
-<style scoped>
-.custom-scrollbar::-webkit-scrollbar {
-  width: 3px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #475569;
-  border-radius: 9999px;
-}
-</style>

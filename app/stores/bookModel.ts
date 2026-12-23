@@ -1,6 +1,6 @@
 import type { BookModel, CharacterModel } from "~/types/bookModel";
 import type { StockAvatar } from "~/types/avatar";
-import type { BookId } from "~/types/book";
+import type { BookId, ExportCharacter } from "~/types/book";
 
 export const useBookModelStore = defineStore('bookModel', () => {
   const bookModel = ref<BookModel | null>(null)
@@ -75,8 +75,10 @@ export const useBookModelStore = defineStore('bookModel', () => {
    * Characters for `POST /book/convert/{id}`, with avatars the backend accepts.
    * Empty unless the loaded model is of `forBookId`: an export started from the book list
    * must never send the characters of another book opened earlier.
+   * A character without a usable avatar is left out: the backend requires one and answers
+   * 422 for the whole export, while a missing character just stays as the book has it.
    */
-  const getPreparedCharacters = (forBookId: BookId): object[] => {
+  const getPreparedCharacters = (forBookId: BookId): ExportCharacter[] => {
     if (!bookModel.value || bookId.value !== forBookId) return []
 
     const knownAvatars = [...availableAvatars.value, ...useUserAvatarsStore().avatars.map(avatar => avatar.url)]
@@ -84,11 +86,10 @@ export const useBookModelStore = defineStore('bookModel', () => {
       knownAvatars.map(getAvatarOrigin).filter((origin): origin is string => origin !== null)
     )
 
-    return bookModel.value.characters.map(character => ({
-      id: character.id,
-      name: character.name,
-      avatar: sanitizeAvatarUrl(character.avatar, allowedOrigins)
-    }))
+    return bookModel.value.characters.flatMap(({ id, name, avatar }) => {
+      const url = sanitizeAvatarUrl(avatar, allowedOrigins)
+      return url ? [{ id, name, avatar: url }] : []
+    })
   }
 
   const clearBookModel = (): void => {

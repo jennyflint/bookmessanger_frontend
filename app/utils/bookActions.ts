@@ -1,6 +1,9 @@
 import type { ActionResponse } from '~/types/action'
+import type { BookDetailResponse } from '~/types/book'
 
 export const BOOK_PARSING_ACTION = 'book_parsing'
+
+const IN_PROGRESS_STATUSES: ReadonlySet<string> = new Set(['new', 'pending', 'processing'])
 
 /**
  * Newest action of the given type. The backend returns actions newest first,
@@ -18,4 +21,10 @@ export const getLatestAction = (
     }
   }
   return latest
+}
+
+/** True while the newest parsing job of the book has not finished */
+export const isBookParsing = (book: BookDetailResponse): boolean => {
+  const action = getLatestAction(book.actions, BOOK_PARSING_ACTION)
+  return action !== undefined && IN_PROGRESS_STATUSES.has(action.status)
 }
